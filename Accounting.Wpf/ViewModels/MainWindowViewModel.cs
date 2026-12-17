@@ -33,6 +33,7 @@ public sealed class MainWindowViewModel : ObservableObject
         Func<Action<int>, DashboardViewModel> dashboardFactory,
         MembersAndAccountsViewModel membersVm,
         LoansAndInstallmentsViewModel loansVm,
+        MembershipFeesViewModel membershipFeesVm,
         AccountingDocumentsViewModel journalVm,
         ReportsAndSettingsViewModel reportsVm,
         AccountsManagementViewModel accountsVm,
@@ -49,9 +50,10 @@ public sealed class MainWindowViewModel : ObservableObject
             new() { Index = 0, Title = "داشبورد صندوق", ShortcutHint = "کنترل+۱", IconKey = "IconDashboard", ViewModel = dashboardVm, IsSelected = true },
             new() { Index = 1, Title = "اعضا و سپرده‌ها", ShortcutHint = "کنترل+۲", IconKey = "IconMembers", ViewModel = membersVm },
             new() { Index = 2, Title = "وام‌ها و اقساط", ShortcutHint = "کنترل+۳", IconKey = "IconLoans", ViewModel = loansVm },
-            new() { Index = 3, Title = "اسناد و دفتر کل", ShortcutHint = "کنترل+۴", IconKey = "IconJournal", ViewModel = journalVm },
-            new() { Index = 4, Title = "گزارش‌ها و تنظیمات", ShortcutHint = "کنترل+۵", IconKey = "IconReports", ViewModel = reportsVm },
-            new() { Index = 5, Title = "حساب‌های واقعی و مجازی", ShortcutHint = "کنترل+۶", IconKey = "IconAccounts", ViewModel = accountsVm }
+            new() { Index = 3, Title = "حق عضویت اعضا", ShortcutHint = "کنترل+۴", IconKey = "IconMembershipFee", ViewModel = membershipFeesVm },
+            new() { Index = 4, Title = "اسناد و دفتر کل", ShortcutHint = "کنترل+۵", IconKey = "IconJournal", ViewModel = journalVm },
+            new() { Index = 5, Title = "حساب‌های واقعی و مجازی", ShortcutHint = "کنترل+۶", IconKey = "IconAccounts", ViewModel = accountsVm },
+            new() { Index = 6, Title = "گزارش‌ها و تنظیمات", ShortcutHint = "کنترل+۷", IconKey = "IconReports", ViewModel = reportsVm }
         };
 
         _selectedSection = Sections[0];
@@ -98,6 +100,8 @@ public sealed class MainWindowViewModel : ObservableObject
     {
         if (index < 0 || index >= Sections.Count)
             return;
+
+        CurrentViewModel?.CloseDrawer();
 
         foreach (var s in Sections)
             s.IsSelected = s.Index == index;

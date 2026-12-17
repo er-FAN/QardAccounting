@@ -64,7 +64,7 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
     private RealAccount? _collectRealAccount;
     private VirtualAccount? _collectMemberSavingsAccount;
     private string _collectAmountText = string.Empty;
-    private string _collectDatePersian = PersianDateHelper.ToPersianDate(DateTime.Now);
+    private string _collectDatePersian = PersianDateHelper.ToPersianDate(DateTime.Now, includeTime: true);
     private PaymentMethodDisplay _collectPaymentMethod = PaymentMethodDisplay.CardToCard;
     private string _collectTrackingCode = string.Empty;
     private string _collectDescription = string.Empty;
@@ -319,18 +319,28 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
             {
                 OnPropertyChanged(nameof(ShowParentLoanPickerForNewTask));
                 OnPropertyChanged(nameof(ShowMembershipFeeFieldsForNewTask));
+                OnPropertyChanged(nameof(ShowNewTaskPeriodMonth));
             }
         }
     }
     public bool ShowParentLoanPickerForNewTask => NewTaskType == ScheduledTaskType.LoanInstallment;
     public bool ShowMembershipFeeFieldsForNewTask => NewTaskType == ScheduledTaskType.MembershipFee;
+    public bool ShowNewTaskPeriodMonth => NewTaskType == ScheduledTaskType.MembershipFee && NewMembershipFeeType == MembershipFeeType.Monthly;
     public TaskCreationSource NewTaskCreationSource { get => _newTaskCreationSource; set => SetProperty(ref _newTaskCreationSource, value); }
     public PartyOptionItem? NewTaskAssignee { get => _newTaskAssignee; set => SetProperty(ref _newTaskAssignee, value); }
     public LoanOrInstallmentDto? NewTaskParentLoan { get => _newTaskParentLoan; set => SetProperty(ref _newTaskParentLoan, value); }
     public string NewTaskTitle { get => _newTaskTitle; set => SetProperty(ref _newTaskTitle, value); }
     public string NewTaskDueDatePersian { get => _newTaskDueDatePersian; set => SetProperty(ref _newTaskDueDatePersian, value); }
     public string NewTaskExpectedAmountText { get => _newTaskExpectedAmountText; set => SetProperty(ref _newTaskExpectedAmountText, value); }
-    public MembershipFeeType NewMembershipFeeType { get => _newMembershipFeeType; set => SetProperty(ref _newMembershipFeeType, value); }
+    public MembershipFeeType NewMembershipFeeType
+    {
+        get => _newMembershipFeeType;
+        set
+        {
+            if (SetProperty(ref _newMembershipFeeType, value))
+                OnPropertyChanged(nameof(ShowNewTaskPeriodMonth));
+        }
+    }
     public string NewMembershipPeriodYearText { get => _newMembershipPeriodYearText; set => SetProperty(ref _newMembershipPeriodYearText, value); }
     public string NewMembershipPeriodMonthText { get => _newMembershipPeriodMonthText; set => SetProperty(ref _newMembershipPeriodMonthText, value); }
     public string NewMembershipPeriodTitle { get => _newMembershipPeriodTitle; set => SetProperty(ref _newMembershipPeriodTitle, value); }
@@ -506,7 +516,7 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
         DrawerSubtitle = $"{row.Title} ({row.BorrowerName})";
 
         CollectAmountText = row.RemainingAmount > 0m ? row.RemainingAmount.ToString("0") : string.Empty;
-        CollectDatePersian = PersianDateHelper.ToPersianDate(DateTime.Now);
+        CollectDatePersian = PersianDateHelper.ToPersianDate(DateTime.Now, includeTime: true);
         CollectDescription = $"وصول {row.Title}";
         CollectTrackingCode = string.Empty;
         CollectFromMemberSavings = false;
@@ -623,7 +633,7 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
         }
 
         int? periodMonth = null;
-        if (!string.IsNullOrWhiteSpace(NewMembershipPeriodMonthText))
+        if (ShowNewTaskPeriodMonth && !string.IsNullOrWhiteSpace(NewMembershipPeriodMonthText))
         {
             if (!int.TryParse(NormalizeDigits(NewMembershipPeriodMonthText), out var mo) || mo is < 1 or > 12)
             {
@@ -675,7 +685,10 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
             return;
         }
 
-        var installmentsPool = await _virtualAccountService.GetOrCreateSingletonAsync(VirtualAccountType.LoanInstallments);
+        var targetPoolType = SelectedRow.TaskType == ScheduledTaskType.MembershipFee
+            ? VirtualAccountType.MembershipFees
+            : VirtualAccountType.LoanInstallments;
+        var targetPool = await _virtualAccountService.GetOrCreateSingletonAsync(targetPoolType);
 
         if (CollectFromMemberSavings)
         {
@@ -693,7 +706,7 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
 
             await _virtualTransactionService.TransferAsync(
                 sourceVirtualAccountId: CollectMemberSavingsAccount.Id,
-                destinationVirtualAccountId: installmentsPool.Id,
+                destinationVirtualAccountId: targetPool.Id,
                 amount: amount,
                 scheduledTaskId: SelectedRow.TaskId,
                 description: string.IsNullOrWhiteSpace(CollectDescription) ? $"پرداخت {SelectedRow.Title} از پس‌انداز" : CollectDescription);
@@ -706,15 +719,17 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
                 return;
             }
 
-            if (!PersianDateHelper.TryParseFlexibleDateToUtc(CollectDatePersian, endOfDay: false, out var collectStartUtc))
+            if (!PersianDateHelper.TryParseFlexibleDateTimeToUtc(CollectDatePersian, out var hasExplicitTime, out var collectStartUtc))
             {
-                _notification.ShowWarning("تاریخ وصول نامعتبر است (مثال: 1405/09/26).");
+                _notification.ShowWarning("تاریخ و ساعت وصول نامعتبر است (مثال: 1405/09/26 14:30).");
                 return;
             }
             var collectLocalDate = collectStartUtc.ToLocalTime().Date;
-            var collectUtc = collectLocalDate == DateTime.Now.Date
-                ? DateTime.UtcNow
-                : DateTime.SpecifyKind(collectLocalDate.AddHours(12), DateTimeKind.Local).ToUniversalTime();
+            var collectUtc = hasExplicitTime
+                ? collectStartUtc
+                : collectLocalDate == DateTime.Now.Date
+                    ? DateTime.UtcNow
+                    : DateTime.SpecifyKind(collectLocalDate.AddHours(12), DateTimeKind.Local).ToUniversalTime();
 
             var fund = await _fundContext.GetOrCreateFundPartyAsync();
             var tx = new Transaction
@@ -733,7 +748,7 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
             {
                 await _transactionService.RecordInboundAndAllocateAsync(
                     tx,
-                    destinationVirtualAccountId: installmentsPool.Id,
+                    destinationVirtualAccountId: targetPool.Id,
                     allocationAmount: amount,
                     scheduledTaskId: SelectedRow.TaskId,
                     allocationDescription: tx.Description);
@@ -744,7 +759,7 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
                 var excess = amount - SelectedRow.RemainingAmount;
                 var recorded = await _transactionService.RecordInboundAndAllocateAsync(
                     tx,
-                    destinationVirtualAccountId: installmentsPool.Id,
+                    destinationVirtualAccountId: targetPool.Id,
                     allocationAmount: SelectedRow.RemainingAmount,
                     scheduledTaskId: SelectedRow.TaskId,
                     allocationDescription: tx.Description);

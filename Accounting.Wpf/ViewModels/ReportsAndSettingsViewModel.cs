@@ -13,6 +13,79 @@ using Accounting.Wpf.Services;
 
 namespace Accounting.Wpf.ViewModels;
 
+public sealed class TableColumnToggleItem : ObservableObject
+{
+    private readonly Action _onChanged;
+    private bool _isVisible;
+
+    public TableColumnToggleItem(string header, bool isRecommendedSummary, bool isVisible, Action onChanged)
+    {
+        Header = header;
+        IsRecommendedSummary = isRecommendedSummary;
+        _isVisible = isVisible;
+        _onChanged = onChanged;
+    }
+
+    public string Header { get; }
+    public bool IsRecommendedSummary { get; }
+
+    public bool IsVisible
+    {
+        get => _isVisible;
+        set
+        {
+            if (SetProperty(ref _isVisible, value))
+                _onChanged();
+        }
+    }
+
+    internal void SetVisibleSilently(bool visible)
+    {
+        if (_isVisible != visible)
+        {
+            _isVisible = visible;
+            OnPropertyChanged(nameof(IsVisible));
+        }
+    }
+}
+
+public sealed class TablePreferenceConfigItem : ObservableObject
+{
+    private int _visibleCount;
+
+    public TablePreferenceConfigItem(string tableKey, string displayName, string sectionName, ObservableCollection<TableColumnToggleItem> columns)
+    {
+        TableKey = tableKey;
+        DisplayName = displayName;
+        SectionName = sectionName;
+        Columns = columns;
+        UpdateVisibleCount();
+    }
+
+    public string TableKey { get; }
+    public string DisplayName { get; }
+    public string SectionName { get; }
+    public ObservableCollection<TableColumnToggleItem> Columns { get; }
+    public int TotalCount => Columns.Count;
+
+    public int VisibleCount
+    {
+        get => _visibleCount;
+        private set
+        {
+            if (SetProperty(ref _visibleCount, value))
+                OnPropertyChanged(nameof(CountSummary));
+        }
+    }
+
+    public string CountSummary => $"{VisibleCount} از {TotalCount} ستون";
+
+    public void UpdateVisibleCount()
+    {
+        VisibleCount = Columns.Count(c => c.IsVisible);
+    }
+}
+
 public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableViewModel
 {
     private readonly IAccountingQueryService _queryService;
@@ -21,9 +94,11 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
     private readonly IPartyService _partyService;
     private readonly IFundContextService _fundContext;
     private readonly IReportExportService _exportService;
+    private readonly ITableColumnPreferencesService _columnPrefs;
     private readonly INotificationService _notification;
 
     private bool _isLoading;
+    private bool _isSyncingColumnPrefs;
     private decimal _totalRealBalance;
     private decimal _totalVirtualBalance;
     private decimal _reconciliationDiff;
@@ -41,11 +116,7 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
     private decimal _defaultAdminFeePercent;
     private int _defaultInstallmentCount;
     private string _databasePath;
-
-    // New Real Account form
-    private string _newRealTitle = string.Empty;
-    private string _newRealBankName = string.Empty;
-    private string _newRealAccountNumber = string.Empty;
+    private TablePreferenceConfigItem? _selectedTableConfig;
 
     public ReportsAndSettingsViewModel(
         IAccountingQueryService queryService,
@@ -54,6 +125,7 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
         IPartyService partyService,
         IFundContextService fundContext,
         IReportExportService exportService,
+        ITableColumnPreferencesService columnPrefs,
         INotificationService notification)
     {
         _queryService = queryService;
@@ -62,6 +134,7 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
         _partyService = partyService;
         _fundContext = fundContext;
         _exportService = exportService;
+        _columnPrefs = columnPrefs;
         _notification = notification;
 
         _fundName = fundContext.FundName;
@@ -69,32 +142,42 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
         _defaultInstallmentCount = fundContext.DefaultInstallmentCount;
         _databasePath = fundContext.DatabasePath;
 
+        BuildColumnConfigs();
+        _columnPrefs.PreferencesChanged += (_, _) => SyncColumnConfigsFromService();
+
         RefreshCommand = new AsyncRelayCommand(LoadAsync, onError: ex => _notification.ShowError(ex.Message));
         SaveSettingsCommand = new AsyncRelayCommand(SaveSettingsAsync, onError: ex => _notification.ShowError(ex.Message));
-        CreateRealAccountCommand = new AsyncRelayCommand(CreateRealAccountAsync, onError: ex => _notification.ShowError(ex.Message));
-        ToggleRealAccountActiveCommand = new AsyncRelayCommand(p => ToggleRealAccountActiveAsync(p as RealAccount), onError: ex => _notification.ShowError(ex.Message));
         EnsureSingletonsCommand = new AsyncRelayCommand(EnsureSingletonsAsync, onError: ex => _notification.ShowError(ex.Message));
 
         ExportTrialBalanceXlsxCommand = new AsyncRelayCommand(() => ExportTrialBalanceAsync(isXlsx: true), onError: ex => _notification.ShowError(ex.Message));
         ExportTrialBalanceCsvCommand = new AsyncRelayCommand(() => ExportTrialBalanceAsync(isXlsx: false), onError: ex => _notification.ShowError(ex.Message));
         PrintTrialBalanceCommand = new RelayCommand(PrintTrialBalance);
         ExportOverdueReportCommand = new AsyncRelayCommand(ExportOverdueReportAsync, onError: ex => _notification.ShowError(ex.Message));
+
+        ApplySummaryPresetCommand = new RelayCommand(ApplySummaryPresetForSelected);
+        ShowAllTableColumnsCommand = new RelayCommand(ShowAllColumnsForSelected);
+        ApplySummaryToAllTablesCommand = new RelayCommand(ApplySummaryToAllTables);
+        ShowAllToAllTablesCommand = new RelayCommand(ShowAllToAllTables);
+        SaveColumnPreferencesCommand = new RelayCommand(SaveColumnPreferences);
     }
 
     public string SectionTitle => "گزارش‌های مالی و تنظیمات صندوق";
 
     public ObservableCollection<TrialBalanceRowDto> TrialBalanceRows { get; } = new();
-    public ObservableCollection<RealAccount> RealAccounts { get; } = new();
+    public ObservableCollection<TablePreferenceConfigItem> TableColumnConfigs { get; } = new();
 
     public ICommand RefreshCommand { get; }
     public ICommand SaveSettingsCommand { get; }
-    public ICommand CreateRealAccountCommand { get; }
-    public ICommand ToggleRealAccountActiveCommand { get; }
     public ICommand EnsureSingletonsCommand { get; }
     public ICommand ExportTrialBalanceXlsxCommand { get; }
     public ICommand ExportTrialBalanceCsvCommand { get; }
     public ICommand PrintTrialBalanceCommand { get; }
     public ICommand ExportOverdueReportCommand { get; }
+    public ICommand ApplySummaryPresetCommand { get; }
+    public ICommand ShowAllTableColumnsCommand { get; }
+    public ICommand ApplySummaryToAllTablesCommand { get; }
+    public ICommand ShowAllToAllTablesCommand { get; }
+    public ICommand SaveColumnPreferencesCommand { get; }
 
     public bool IsLoading { get => _isLoading; private set => SetProperty(ref _isLoading, value); }
     public decimal TotalRealBalance { get => _totalRealBalance; private set => SetProperty(ref _totalRealBalance, value); }
@@ -114,15 +197,19 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
     public int DefaultInstallmentCount { get => _defaultInstallmentCount; set => SetProperty(ref _defaultInstallmentCount, value); }
     public string DatabasePath => _databasePath;
 
-    public string NewRealTitle { get => _newRealTitle; set => SetProperty(ref _newRealTitle, value); }
-    public string NewRealBankName { get => _newRealBankName; set => SetProperty(ref _newRealBankName, value); }
-    public string NewRealAccountNumber { get => _newRealAccountNumber; set => SetProperty(ref _newRealAccountNumber, value); }
+    public TablePreferenceConfigItem? SelectedTableConfig
+    {
+        get => _selectedTableConfig;
+        set => SetProperty(ref _selectedTableConfig, value);
+    }
 
     public async Task LoadAsync()
     {
         IsLoading = true;
         try
         {
+            SyncColumnConfigsFromService();
+
             var fundParty = await _fundContext.GetOrCreateFundPartyAsync();
             _fundPartyId = fundParty.Id;
             if (fundParty.Organization != null)
@@ -138,9 +225,6 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
             }
 
             var reals = await _realAccountService.SearchAsync(isActive: null);
-            RealAccounts.Clear();
-            foreach (var r in reals) RealAccounts.Add(r);
-
             var trial = await _queryService.GetTrialBalanceAsync();
             TrialBalanceRows.Clear();
             foreach (var row in trial) TrialBalanceRows.Add(row);
@@ -154,6 +238,152 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
         {
             IsLoading = false;
         }
+    }
+
+    private void BuildColumnConfigs()
+    {
+        TableColumnConfigs.Clear();
+        foreach (var table in _columnPrefs.Tables)
+        {
+            var items = new ObservableCollection<TableColumnToggleItem>();
+            TablePreferenceConfigItem? config = null;
+
+            foreach (var col in table.Columns)
+            {
+                var header = col.Header;
+                var visible = _columnPrefs.IsColumnVisible(table.TableKey, header);
+                var item = new TableColumnToggleItem(
+                    header,
+                    col.IsRecommendedSummary,
+                    visible,
+                    () =>
+                    {
+                        if (_isSyncingColumnPrefs || config is null) return;
+                        OnColumnItemToggled(config, header);
+                    });
+                items.Add(item);
+            }
+
+            config = new TablePreferenceConfigItem(table.TableKey, table.DisplayName, table.SectionName, items);
+            TableColumnConfigs.Add(config);
+        }
+
+        SelectedTableConfig = TableColumnConfigs.FirstOrDefault();
+    }
+
+    private void OnColumnItemToggled(TablePreferenceConfigItem config, string header)
+    {
+        var item = config.Columns.FirstOrDefault(c => c.Header == header);
+        if (item is null) return;
+
+        _isSyncingColumnPrefs = true;
+        try
+        {
+            _columnPrefs.SetColumnVisible(config.TableKey, header, item.IsVisible, save: true);
+            var actualVisible = _columnPrefs.IsColumnVisible(config.TableKey, header);
+            if (actualVisible != item.IsVisible)
+            {
+                item.SetVisibleSilently(actualVisible);
+                _notification.ShowWarning("حداقل یک ستون باید در هر جدول فعال بماند.");
+            }
+            config.UpdateVisibleCount();
+        }
+        finally
+        {
+            _isSyncingColumnPrefs = false;
+        }
+    }
+
+    private void SyncColumnConfigsFromService()
+    {
+        if (_isSyncingColumnPrefs) return;
+
+        _isSyncingColumnPrefs = true;
+        try
+        {
+            foreach (var config in TableColumnConfigs)
+            {
+                foreach (var col in config.Columns)
+                {
+                    col.SetVisibleSilently(_columnPrefs.IsColumnVisible(config.TableKey, col.Header));
+                }
+                config.UpdateVisibleCount();
+            }
+        }
+        finally
+        {
+            _isSyncingColumnPrefs = false;
+        }
+    }
+
+    private void ApplySummaryPresetForSelected()
+    {
+        if (SelectedTableConfig is null) return;
+        _columnPrefs.ApplyRecommendedSummaryPreset(SelectedTableConfig.TableKey, save: true);
+        SyncColumnConfigsFromService();
+        _notification.ShowSuccess($"نمای خلاصه و کاربردی برای جدول «{SelectedTableConfig.DisplayName}» اعمال و ذخیره شد.");
+    }
+
+    private void ShowAllColumnsForSelected()
+    {
+        if (SelectedTableConfig is null) return;
+        _columnPrefs.ShowAllColumns(SelectedTableConfig.TableKey, save: true);
+        SyncColumnConfigsFromService();
+        _notification.ShowSuccess($"تمام ستون‌های جدول «{SelectedTableConfig.DisplayName}» فعال و ذخیره شد.");
+    }
+
+    private void ApplySummaryToAllTables()
+    {
+        _isSyncingColumnPrefs = true;
+        try
+        {
+            foreach (var table in _columnPrefs.Tables)
+                _columnPrefs.ApplyRecommendedSummaryPreset(table.TableKey, save: false);
+            _columnPrefs.Save();
+        }
+        finally
+        {
+            _isSyncingColumnPrefs = false;
+        }
+        SyncColumnConfigsFromService();
+        _notification.ShowSuccess("نمای خلاصه و استاندارد روی تمام ۱۰ جدول برنامه اعمال و در تنظیمات ذخیره شد.");
+    }
+
+    private void ShowAllToAllTables()
+    {
+        _isSyncingColumnPrefs = true;
+        try
+        {
+            foreach (var table in _columnPrefs.Tables)
+                _columnPrefs.ShowAllColumns(table.TableKey, save: false);
+            _columnPrefs.Save();
+        }
+        finally
+        {
+            _isSyncingColumnPrefs = false;
+        }
+        SyncColumnConfigsFromService();
+        _notification.ShowSuccess("تمام ستون‌های همه جداول برنامه فعال و در تنظیمات ذخیره شد.");
+    }
+
+    private void SaveColumnPreferences()
+    {
+        _isSyncingColumnPrefs = true;
+        try
+        {
+            foreach (var config in TableColumnConfigs)
+            {
+                var visible = config.Columns.Where(c => c.IsVisible).Select(c => c.Header);
+                _columnPrefs.SetTableVisibleColumns(config.TableKey, visible, save: false);
+            }
+            _columnPrefs.Save();
+        }
+        finally
+        {
+            _isSyncingColumnPrefs = false;
+        }
+        SyncColumnConfigsFromService();
+        _notification.ShowSuccess("تنظیمات ستون‌های نمایشی جداول با موفقیت ذخیره و روی تمام صفحات اعمال شد.");
     }
 
     private async Task SaveSettingsAsync()
@@ -184,37 +414,6 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
         _fundContext.DefaultAdminFeePercent = Math.Clamp(DefaultAdminFeePercent, 0m, 10m);
         _fundContext.DefaultInstallmentCount = Math.Clamp(DefaultInstallmentCount, 1, 120);
         _notification.ShowSuccess("مشخصات موسسه و تنظیمات صندوق در پایگاه داده ذخیره شد.");
-    }
-
-    private async Task CreateRealAccountAsync()
-    {
-        if (string.IsNullOrWhiteSpace(NewRealTitle))
-        {
-            _notification.ShowWarning("عنوان حساب بانکی یا صندوق نقدی را وارد کنید.");
-            return;
-        }
-
-        await _realAccountService.CreateAsync(new RealAccount
-        {
-            Title = NewRealTitle,
-            BankName = NewRealBankName,
-            AccountOrCardNumber = NewRealAccountNumber
-        });
-
-        NewRealTitle = string.Empty;
-        NewRealBankName = string.Empty;
-        NewRealAccountNumber = string.Empty;
-        await LoadAsync();
-        _notification.ShowSuccess("حساب واقعی جدید با موجودی اولیه صفر ایجاد شد.");
-    }
-
-    private async Task ToggleRealAccountActiveAsync(RealAccount? account)
-    {
-        if (account is null) return;
-        var next = !account.IsActive;
-        await _realAccountService.SetActiveStatusAsync(account.Id, next);
-        await LoadAsync();
-        _notification.ShowSuccess(next ? $"حساب «{account.Title}» فعال شد." : $"حساب «{account.Title}» غیرفعال شد.");
     }
 
     private async Task EnsureSingletonsAsync()

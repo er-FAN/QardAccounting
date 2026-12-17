@@ -2,67 +2,82 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- =========================================================
-         Material 3 Color System — Qard al-Hasan Emerald & Slate
-         Role-based Surface Tonal Hierarchy & Semantic Containers
+         macOS Sonoma / Sequoia Light Color System
+         System Blue Aqua Accent • Translucent-Inspired Gray Surfaces
          ========================================================= -->
 
-    <!-- Material 3 Surface Tones -->
-    <Color x:Key="AppBackgroundColor">#F4F7F6</Color>                 <!-- Surface / Canvas -->
-    <Color x:Key="SurfaceCardColor">#FFFFFF</Color>                   <!-- SurfaceContainerLowest -->
-    <Color x:Key="SurfaceContainerLowColor">#F8FAFA</Color>           <!-- SurfaceContainerLow -->
-    <Color x:Key="SurfaceSubtleColor">#F1F5F4</Color>                 <!-- SurfaceContainer -->
-    <Color x:Key="SurfaceContainerHighColor">#E8EEEC</Color>          <!-- SurfaceContainerHigh -->
-    <Color x:Key="SurfaceHoverColor">#E3ECEA</Color>                  <!-- SurfaceContainerHighest / Hover -->
+    <!-- macOS Surface Hierarchy -->
+    <Color x:Key="AppBackgroundColor">#F5F5F7</Color>                 <!-- macOS Window Canvas -->
+    <Color x:Key="SurfaceCardColor">#FFFFFF</Color>                   <!-- Elevated Sheet / Card -->
+    <Color x:Key="SurfaceContainerLowColor">#F8F8FA</Color>           <!-- Grouped Inset Container -->
+    <Color x:Key="SurfaceSubtleColor">#F2F2F7</Color>                 <!-- System Gray 6 -->
+    <Color x:Key="SurfaceContainerHighColor">#EAEAEF</Color>          <!-- Control Track / Table Header -->
+    <Color x:Key="SurfaceHoverColor">#E2E2E8</Color>                  <!-- Hover Fill -->
 
-    <!-- Dark Emerald-Slate Navigation Rail -->
-    <Color x:Key="SidebarBackgroundColor">#0E1A19</Color>
-    <Color x:Key="SidebarHoverColor">#182B29</Color>
-    <Color x:Key="SidebarActiveColor">#114B45</Color>
-    <Color x:Key="SidebarDividerColor">#1E3330</Color>
+    <!-- macOS Light Frosted Sidebar (Finder / System Settings) -->
+    <Color x:Key="SidebarBackgroundColor">#ECECEF</Color>
+    <Color x:Key="SidebarHoverColor">#DFDFE5</Color>
+    <Color x:Key="SidebarActiveColor">#007AFF</Color>
+    <Color x:Key="SidebarDividerColor">#DADAE0</Color>
+    <Color x:Key="SidebarTextColor">#2C2C2E</Color>
+    <Color x:Key="SidebarMutedColor">#6E6E73</Color>
 
-    <!-- Primary Role (Emerald / Deep Teal) -->
-    <Color x:Key="BrandPrimaryColor">#006A60</Color>                  <!-- Primary -->
-    <Color x:Key="BrandPrimaryHoverColor">#005A51</Color>             <!-- Primary Hover -->
-    <Color x:Key="BrandPrimaryPressedColor">#004A42</Color>           <!-- Primary Pressed -->
-    <Color x:Key="BrandTintColor">#B2F0E5</Color>                     <!-- PrimaryContainer -->
-    <Color x:Key="BrandSoftSurfaceColor">#E8F8F5</Color>              <!-- Soft PrimaryContainer -->
-    <Color x:Key="OnPrimaryContainerColor">#00201C</Color>            <!-- OnPrimaryContainer -->
+    <!-- macOS Titlebar & Window Chrome -->
+    <Color x:Key="TitlebarBackgroundColor">#FAFAFC</Color>
+    <Color x:Key="WindowFrameBorderColor">#CBCBD1</Color>
 
-    <!-- Secondary Role (Muted Sage / Slate Teal for Tonal Actions) -->
-    <Color x:Key="SecondaryContainerColor">#D7E8E4</Color>            <!-- SecondaryContainer -->
-    <Color x:Key="SecondaryContainerHoverColor">#C5DCD7</Color>
-    <Color x:Key="OnSecondaryContainerColor">#0D2622</Color>          <!-- OnSecondaryContainer -->
+    <!-- macOS Traffic Lights -->
+    <Color x:Key="TrafficRedColor">#FF5F57</Color>
+    <Color x:Key="TrafficRedBorderColor">#E0443E</Color>
+    <Color x:Key="TrafficYellowColor">#FEBC2E</Color>
+    <Color x:Key="TrafficYellowBorderColor">#D89E24</Color>
+    <Color x:Key="TrafficGreenColor">#28C840</Color>
+    <Color x:Key="TrafficGreenBorderColor">#1AAB29</Color>
 
-    <!-- Borders & Dividers (M3 Outline & OutlineVariant) -->
-    <Color x:Key="BorderSubtleColor">#DCE4E2</Color>                  <!-- OutlineVariant -->
-    <Color x:Key="BorderStrongColor">#B8C4C1</Color>                  <!-- Outline (subtle control border) -->
-    <Color x:Key="FocusRingColor">#006A60</Color>
+    <!-- Primary Accent (macOS System Blue) -->
+    <Color x:Key="BrandPrimaryColor">#007AFF</Color>
+    <Color x:Key="BrandPrimaryTopColor">#208BFF</Color>
+    <Color x:Key="BrandPrimaryHoverColor">#0066D6</Color>
+    <Color x:Key="BrandPrimaryPressedColor">#0051B5</Color>
+    <Color x:Key="BrandTintColor">#B8DAFF</Color>
+    <Color x:Key="BrandSoftSurfaceColor">#EDF4FF</Color>
+    <Color x:Key="OnPrimaryContainerColor">#003D82</Color>
 
-    <!-- Typography (OnSurface & OnSurfaceVariant) -->
-    <Color x:Key="TextPrimaryColor">#161D1C</Color>                   <!-- OnSurface -->
-    <Color x:Key="TextSecondaryColor">#3F4947</Color>                 <!-- OnSurfaceVariant -->
-    <Color x:Key="TextMutedColor">#626D6A</Color>                     <!-- Muted OnSurfaceVariant -->
-    <Color x:Key="TextOnBrandColor">#FFFFFF</Color>                   <!-- OnPrimary -->
+    <!-- Secondary Role (Soft Aqua-Tinted Fill) -->
+    <Color x:Key="SecondaryContainerColor">#E5F0FF</Color>
+    <Color x:Key="SecondaryContainerHoverColor">#D4E6FF</Color>
+    <Color x:Key="OnSecondaryContainerColor">#0055CC</Color>
 
-    <!-- Financial Semantic Roles & Containers -->
-    <Color x:Key="SuccessTextColor">#046C4E</Color>
-    <Color x:Key="SuccessBgColor">#D1FAE5</Color>
-    <Color x:Key="SuccessBorderColor">#A7F3D0</Color>
+    <!-- Borders, Hairlines & Focus Halo -->
+    <Color x:Key="BorderSubtleColor">#E5E5EA</Color>
+    <Color x:Key="BorderStrongColor">#D1D1D6</Color>
+    <Color x:Key="FocusRingColor">#4DA3FF</Color>
 
-    <Color x:Key="DangerTextColor">#B42318</Color>
-    <Color x:Key="DangerBgColor">#FEE4E2</Color>
-    <Color x:Key="DangerBorderColor">#FECACA</Color>
+    <!-- macOS Typography (Apple Label Colors) -->
+    <Color x:Key="TextPrimaryColor">#1D1D1F</Color>
+    <Color x:Key="TextSecondaryColor">#424245</Color>
+    <Color x:Key="TextMutedColor">#86868B</Color>
+    <Color x:Key="TextOnBrandColor">#FFFFFF</Color>
 
-    <Color x:Key="WarningTextColor">#9A5B00</Color>
-    <Color x:Key="WarningBgColor">#FEF3C7</Color>
-    <Color x:Key="WarningBorderColor">#FDE68A</Color>
+    <!-- macOS System Semantic Colors -->
+    <Color x:Key="SuccessTextColor">#1D8348</Color>
+    <Color x:Key="SuccessBgColor">#E8F8EE</Color>
+    <Color x:Key="SuccessBorderColor">#BCEAD0</Color>
 
-    <Color x:Key="InfoTextColor">#1D4ED8</Color>
-    <Color x:Key="InfoBgColor">#DBEAFE</Color>
-    <Color x:Key="InfoBorderColor">#BFDBFE</Color>
+    <Color x:Key="DangerTextColor">#D92D20</Color>
+    <Color x:Key="DangerBgColor">#FFF0EF</Color>
+    <Color x:Key="DangerBorderColor">#FFD0CD</Color>
+
+    <Color x:Key="WarningTextColor">#B45309</Color>
+    <Color x:Key="WarningBgColor">#FFF6EB</Color>
+    <Color x:Key="WarningBorderColor">#FFE0B8</Color>
+
+    <Color x:Key="InfoTextColor">#0066CC</Color>
+    <Color x:Key="InfoBgColor">#EDF5FF</Color>
+    <Color x:Key="InfoBorderColor">#C2DFFF</Color>
 
     <!-- =========================================================
-         SolidColorBrushes
+         SolidColorBrushes & Gradients
          ========================================================= -->
     <SolidColorBrush x:Key="AppBackgroundBrush" Color="{StaticResource AppBackgroundColor}" />
     <SolidColorBrush x:Key="SurfaceCardBrush" Color="{StaticResource SurfaceCardColor}" />
@@ -76,6 +91,18 @@
     <SolidColorBrush x:Key="SidebarHoverBrush" Color="{StaticResource SidebarHoverColor}" />
     <SolidColorBrush x:Key="SidebarActiveBrush" Color="{StaticResource SidebarActiveColor}" />
     <SolidColorBrush x:Key="SidebarDividerBrush" Color="{StaticResource SidebarDividerColor}" />
+    <SolidColorBrush x:Key="SidebarTextBrush" Color="{StaticResource SidebarTextColor}" />
+    <SolidColorBrush x:Key="SidebarMutedBrush" Color="{StaticResource SidebarMutedColor}" />
+
+    <SolidColorBrush x:Key="TitlebarBackgroundBrush" Color="{StaticResource TitlebarBackgroundColor}" />
+    <SolidColorBrush x:Key="WindowFrameBorderBrush" Color="{StaticResource WindowFrameBorderColor}" />
+
+    <SolidColorBrush x:Key="TrafficRedBrush" Color="{StaticResource TrafficRedColor}" />
+    <SolidColorBrush x:Key="TrafficRedBorderBrush" Color="{StaticResource TrafficRedBorderColor}" />
+    <SolidColorBrush x:Key="TrafficYellowBrush" Color="{StaticResource TrafficYellowColor}" />
+    <SolidColorBrush x:Key="TrafficYellowBorderBrush" Color="{StaticResource TrafficYellowBorderColor}" />
+    <SolidColorBrush x:Key="TrafficGreenBrush" Color="{StaticResource TrafficGreenColor}" />
+    <SolidColorBrush x:Key="TrafficGreenBorderBrush" Color="{StaticResource TrafficGreenBorderColor}" />
 
     <SolidColorBrush x:Key="BrandPrimaryBrush" Color="{StaticResource BrandPrimaryColor}" />
     <SolidColorBrush x:Key="BrandPrimaryHoverBrush" Color="{StaticResource BrandPrimaryHoverColor}" />
@@ -83,6 +110,16 @@
     <SolidColorBrush x:Key="BrandTintBrush" Color="{StaticResource BrandTintColor}" />
     <SolidColorBrush x:Key="BrandSoftSurfaceBrush" Color="{StaticResource BrandSoftSurfaceColor}" />
     <SolidColorBrush x:Key="OnPrimaryContainerBrush" Color="{StaticResource OnPrimaryContainerColor}" />
+
+    <LinearGradientBrush x:Key="MacBlueButtonBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource BrandPrimaryTopColor}" Offset="0" />
+        <GradientStop Color="{StaticResource BrandPrimaryColor}" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="MacSidebarBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#EFEFF2" Offset="0" />
+        <GradientStop Color="#E8E8EC" Offset="1" />
+    </LinearGradientBrush>
 
     <SolidColorBrush x:Key="SecondaryContainerBrush" Color="{StaticResource SecondaryContainerColor}" />
     <SolidColorBrush x:Key="SecondaryContainerHoverBrush" Color="{StaticResource SecondaryContainerHoverColor}" />
@@ -113,25 +150,32 @@
     <SolidColorBrush x:Key="InfoBgBrush" Color="{StaticResource InfoBgColor}" />
     <SolidColorBrush x:Key="InfoBorderBrush" Color="{StaticResource InfoBorderColor}" />
 
-    <!-- Material 3 Elevation Shadows -->
+    <!-- macOS Soft Ambient Elevation Shadows -->
     <DropShadowEffect x:Key="CardShadow"
-                      Color="#0E1A19"
-                      Opacity="0.04"
-                      BlurRadius="10"
-                      ShadowDepth="1.5"
+                      Color="#000000"
+                      Opacity="0.045"
+                      BlurRadius="12"
+                      ShadowDepth="2"
                       Direction="270" />
 
     <DropShadowEffect x:Key="ElevatedCardShadow"
-                      Color="#0E1A19"
-                      Opacity="0.08"
-                      BlurRadius="16"
-                      ShadowDepth="3"
+                      Color="#000000"
+                      Opacity="0.11"
+                      BlurRadius="22"
+                      ShadowDepth="4"
                       Direction="270" />
 
     <DropShadowEffect x:Key="DrawerShadow"
-                      Color="#0E1A19"
+                      Color="#000000"
                       Opacity="0.18"
-                      BlurRadius="26"
-                      ShadowDepth="5"
+                      BlurRadius="32"
+                      ShadowDepth="6"
                       Direction="0" />
+
+    <DropShadowEffect x:Key="SegmentedPillShadow"
+                      Color="#000000"
+                      Opacity="0.08"
+                      BlurRadius="6"
+                      ShadowDepth="1"
+                      Direction="270" />
 </ResourceDictionary>

@@ -15,43 +15,49 @@
 
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="{Binding SectionTitle}" Style="{StaticResource PageTitleStyle}" />
-                    <Border Background="{StaticResource SurfaceContainerHighBrush}"
-                            CornerRadius="9"
-                            Padding="3"
-                            HorizontalAlignment="Left"
-                            Margin="0,10,0,0">
-                        <StackPanel Orientation="Horizontal">
-                            <RadioButton Content="جدول اقساط وام"
-                                         Style="{StaticResource SegmentedRadioButtonStyle}"
-                                         GroupName="LoanScope"
-                                         IsChecked="{Binding IsInstallmentsScope, Mode=OneWay}"
-                                         Command="{Binding SwitchScopeCommand}"
-                                         CommandParameter="Installments" />
-                            <RadioButton Content="پرونده وام‌ها (سرفصل)"
-                                         Style="{StaticResource SegmentedRadioButtonStyle}"
-                                         GroupName="LoanScope"
-                                         IsChecked="{Binding IsLoansScope, Mode=OneWay}"
-                                         Command="{Binding SwitchScopeCommand}"
-                                         CommandParameter="Loans" />
-                            <RadioButton Content="حق عضویت‌ها"
-                                         Style="{StaticResource SegmentedRadioButtonStyle}"
-                                         GroupName="LoanScope"
-                                         IsChecked="{Binding IsMembershipFeesScope, Mode=OneWay}"
-                                         Command="{Binding SwitchScopeCommand}"
-                                         CommandParameter="MembershipFees" />
-                            <RadioButton Content="همه تعهدات و وظایف"
-                                         Style="{StaticResource SegmentedRadioButtonStyle}"
-                                         GroupName="LoanScope"
-                                         IsChecked="{Binding IsAllTasksScope, Mode=OneWay}"
-                                         Command="{Binding SwitchScopeCommand}"
-                                         CommandParameter="All" />
-                        </StackPanel>
-                    </Border>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0" VerticalAlignment="Center">
+                        <Border Background="{StaticResource SurfaceContainerHighBrush}"
+                                CornerRadius="9"
+                                Padding="3">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Content="جدول اقساط وام"
+                                             Style="{StaticResource SegmentedRadioButtonStyle}"
+                                             GroupName="LoanScope"
+                                             IsChecked="{Binding IsInstallmentsScope, Mode=OneWay}"
+                                             Command="{Binding SwitchScopeCommand}"
+                                             CommandParameter="Installments" />
+                                <RadioButton Content="پرونده وام‌ها (سرفصل)"
+                                             Style="{StaticResource SegmentedRadioButtonStyle}"
+                                             GroupName="LoanScope"
+                                             IsChecked="{Binding IsLoansScope, Mode=OneWay}"
+                                             Command="{Binding SwitchScopeCommand}"
+                                             CommandParameter="Loans" />
+                                <RadioButton Content="همه تعهدات و وظایف"
+                                             Style="{StaticResource SegmentedRadioButtonStyle}"
+                                             GroupName="LoanScope"
+                                             IsChecked="{Binding IsAllTasksScope, Mode=OneWay}"
+                                             Command="{Binding SwitchScopeCommand}"
+                                             CommandParameter="All" />
+                            </StackPanel>
+                        </Border>
+                        <Button Style="{StaticResource ToolbarGhostButtonStyle}"
+                                Content="پنجره تخصصی حق عضویت ←"
+                                Margin="10,0,0,0"
+                                Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="3"
+                                ToolTip="مشاهده، تعریف دسته‌ای و وصول حق عضویت اعضا (کنترل+۴)" />
+                    </StackPanel>
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
                     <Border Style="{StaticResource ToolbarGroupBorderStyle}" Margin="0,0,10,0">
                         <StackPanel Orientation="Horizontal">
+                            <Button Style="{StaticResource ToolbarGhostButtonStyle}"
+                                    Command="{Binding RefreshCommand}"
+                                    ToolTip="بروزرسانی فهرست وام‌ها و اقساط (اف۵)">
+                                <Path Data="{StaticResource IconRefresh}" FlowDirection="LeftToRight" Width="15" Height="15" Stretch="Uniform" Fill="{StaticResource TextSecondaryBrush}" />
+                            </Button>
+                            <Border Width="1" Height="18" Background="{StaticResource BorderSubtleBrush}" Margin="2,0" />
                             <Button Style="{StaticResource ToolbarGhostButtonStyle}"
                                     Command="{Binding MarkOverdueCommand}"
                                     Content="بروزرسانی معوقات" />
@@ -73,14 +79,16 @@
                                     ToolTip="پیش‌نمایش چاپ گزارش">
                                 <Path Data="{StaticResource IconPrint}" FlowDirection="LeftToRight" Width="15" Height="15" Stretch="Uniform" Fill="{StaticResource TextSecondaryBrush}" />
                             </Button>
+                            <Border Width="1" Height="18" Background="{StaticResource BorderSubtleBrush}" Margin="2,0" />
+                            <controls:ColumnChooserButton TableKey="LoansGrid" />
                         </StackPanel>
                     </Border>
 
                     <Button Style="{StaticResource TonalButtonStyle}"
                             Command="{Binding OpenNewStandaloneTaskDrawerCommand}"
-                            Content="+ ثبت وظیفه / حق عضویت"
+                            Content="+ ثبت تعهد / وظیفه دستی"
                             Margin="0,0,8,0"
-                            ToolTip="ثبت حق عضویت، بازگشت اضافه‌پرداخت، قسط دستی یا وظیفه عمومی" />
+                            ToolTip="ثبت تعهد تکی (بازگشت اضافه‌پرداخت، قسط دستی، وظیفه عمومی یا حق عضویت موردی)" />
 
                     <Button Style="{StaticResource PrimaryButtonStyle}"
                             Command="{Binding OpenNewLoanDrawerCommand}"
@@ -133,6 +141,7 @@
                           SelectedItem="{Binding SelectedRow}"
                           IsReadOnly="True"
                           FrozenColumnCount="1"
+                          helpers:DataGridColumnVisibilityBehavior.TableKey="LoansGrid"
                           helpers:ServerSideSortBehavior.SortCommand="{Binding SortCommand}">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="کد پرونده / قسط" Binding="{Binding DocumentCode}" SortMemberPath="DocumentCode" Width="105" FontWeight="Bold" />
@@ -385,8 +394,10 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="تاریخ وصول (شمسی)" Style="{StaticResource FieldLabelStyle}" />
-                                        <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding CollectDatePersian, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBlock Text="تاریخ و ساعت وصول (شمسی)" Style="{StaticResource FieldLabelStyle}" />
+                                        <controls:PersianDatePicker SelectedPersianDate="{Binding CollectDatePersian, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                    ShowTime="True"
+                                                                    Placeholder="1405/09/26 12:00" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Text="کد پیگیری بانکی" Style="{StaticResource FieldLabelStyle}" />
@@ -404,43 +415,56 @@
                         <!-- Child Installments (when inspecting LoanParent) -->
                         <StackPanel Visibility="{Binding IsInspectingParentLoan, Converter={StaticResource BoolToVis}}" Margin="0,0,0,16">
                             <TextBlock Text="لیست اقساط این پرونده وام" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
-                            <DataGrid Style="{StaticResource EnterpriseDataGridStyle}"
-                                      ItemsSource="{Binding ChildInstallments}"
-                                      MaxHeight="240"
-                                      IsReadOnly="True"
-                                      CanUserSortColumns="False"
-                                      FrozenColumnCount="0">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="ردیف" Binding="{Binding InstallmentDetail.InstallmentNumber}" Width="52" />
-                                    <DataGridTextColumn Header="عنوان قسط" Binding="{Binding Title}" Width="160" />
-                                    <DataGridTextColumn Header="سررسید" Binding="{Binding ScheduledAtUtc, Converter={StaticResource PersianDateConverter}}" Width="92" />
-                                    <DataGridTemplateColumn Header="مبلغ (ریال)" Width="105">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding ExpectedAmount, Converter={StaticResource RialConverter}}" Style="{StaticResource TabularMoneyTextStyle}" />
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="سهم اصل" Width="95">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding InstallmentDetail.PrincipalPortion, Converter={StaticResource RialConverter}}" Style="{StaticResource TabularMoneyTextStyle}" />
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="سهم کارمزد" Width="88">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding InstallmentDetail.FeePortion, Converter={StaticResource RialConverter}}" Style="{StaticResource TabularMoneyTextStyle}" />
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="وضعیت" Binding="{Binding Status, Converter={StaticResource EnumPersianConverter}}" Width="85" />
-                                    <DataGridTextColumn Header="تکمیل" Binding="{Binding CompletedAtUtc, Converter={StaticResource PersianDateConverter}}" Width="90" />
-                                    <DataGridTextColumn Header="منبع ایجاد" Binding="{Binding CreationSource, Converter={StaticResource EnumPersianConverter}}" Width="115" />
-                                    <DataGridTextColumn Header="یادداشت" Binding="{Binding Notes}" Width="130" />
-                                </DataGrid.Columns>
-                            </DataGrid>
+                            <Grid MinHeight="130">
+                                <DataGrid Style="{StaticResource EnterpriseDataGridStyle}"
+                                          ItemsSource="{Binding ChildInstallments}"
+                                          MaxHeight="240"
+                                          IsReadOnly="True"
+                                          CanUserSortColumns="False"
+                                          FrozenColumnCount="0">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="ردیف" Binding="{Binding InstallmentDetail.InstallmentNumber}" Width="52" />
+                                        <DataGridTextColumn Header="عنوان قسط" Binding="{Binding Title}" Width="160" />
+                                        <DataGridTextColumn Header="سررسید" Binding="{Binding ScheduledAtUtc, Converter={StaticResource PersianDateConverter}}" Width="92" />
+                                        <DataGridTemplateColumn Header="مبلغ (ریال)" Width="105">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding ExpectedAmount, Converter={StaticResource RialConverter}}" Style="{StaticResource TabularMoneyTextStyle}" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="سهم اصل" Width="95">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding InstallmentDetail.PrincipalPortion, Converter={StaticResource RialConverter}}" Style="{StaticResource TabularMoneyTextStyle}" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="سهم کارمزد" Width="88">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding InstallmentDetail.FeePortion, Converter={StaticResource RialConverter}}" Style="{StaticResource TabularMoneyTextStyle}" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="وضعیت" Binding="{Binding Status, Converter={StaticResource EnumPersianConverter}}" Width="85" />
+                                        <DataGridTextColumn Header="تکمیل" Binding="{Binding CompletedAtUtc, Converter={StaticResource PersianDateConverter}}" Width="90" />
+                                        <DataGridTextColumn Header="منبع ایجاد" Binding="{Binding CreationSource, Converter={StaticResource EnumPersianConverter}}" Width="115" />
+                                        <DataGridTextColumn Header="یادداشت" Binding="{Binding Notes}" Width="130" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <Border Background="{StaticResource SurfaceContainerLowBrush}"
+                                        Margin="1,45,1,1"
+                                        Padding="16"
+                                        IsHitTestVisible="False"
+                                        Visibility="{Binding ChildInstallments.Count, Converter={StaticResource ZeroToVisInvert}}">
+                                    <TextBlock Text="هنوز قسطی برای این پرونده وام ثبت نشده است."
+                                               Style="{StaticResource MutedCaptionStyle}"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" />
+                                </Border>
+                            </Grid>
                         </StackPanel>
 
                         <!-- Edit Title / Due Date / Amount / Notes & Cancel -->
@@ -456,7 +480,8 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="تاریخ سررسید (شمسی)" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding EditDueDatePersian, UpdateSourceTrigger=PropertyChanged}" />
+                                <controls:PersianDatePicker SelectedPersianDate="{Binding EditDueDatePersian, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                            Placeholder="1405/10/15" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="مبلغ مورد انتظار (ریال)" Style="{StaticResource FieldLabelStyle}" />
@@ -523,7 +548,8 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="سررسید قسط اول (شمسی)" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding FirstDueDatePersian, UpdateSourceTrigger=PropertyChanged}" />
+                                <controls:PersianDatePicker SelectedPersianDate="{Binding FirstDueDatePersian, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                            Placeholder="1405/10/15" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,0,8">
                                 <CheckBox Content="سررسید ماهانه شمسی دقیق" IsChecked="{Binding UsePersianMonthlySchedule}" />
@@ -638,7 +664,10 @@
                         </StackPanel>
 
                         <TextBlock Text="عنوان تعهد / وظیفه *" Style="{StaticResource FieldLabelStyle}" />
-                        <TextBox Style="{StaticResource FluentTextBoxStyle}" Text="{Binding NewTaskTitle, UpdateSourceTrigger=PropertyChanged}" ToolTip="مثال: حق عضویت آذرماه / بازگشت اضافه‌پرداخت..." Margin="0,0,0,10" />
+                        <TextBox Style="{StaticResource FluentTextBoxStyle}"
+                                 Text="{Binding NewTaskTitle, UpdateSourceTrigger=PropertyChanged}"
+                                 helpers:TextBoxHint.Placeholder="مثال: حق عضویت آذرماه یا بازگشت اضافه‌پرداخت"
+                                 Margin="0,0,0,10" />
 
                         <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
@@ -648,11 +677,12 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="تاریخ سررسید (شمسی) *" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding NewTaskDueDatePersian, UpdateSourceTrigger=PropertyChanged}" />
+                                <controls:PersianDatePicker SelectedPersianDate="{Binding NewTaskDueDatePersian, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                            Placeholder="1405/10/15" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="مبلغ مورد انتظار (ریال - اختیاری)" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding NewTaskExpectedAmountText, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding NewTaskExpectedAmountText, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="0" />
                             </StackPanel>
                         </Grid>
 
@@ -662,8 +692,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="10" />
                                     <ColumnDefinition Width="90" />
-                                    <ColumnDefinition Width="10" />
-                                    <ColumnDefinition Width="75" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="نوع حق عضویت" Style="{StaticResource FieldLabelStyle}" />
@@ -677,15 +706,18 @@
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="سال دوره" Style="{StaticResource FieldLabelStyle}" />
-                                    <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding NewMembershipPeriodYearText, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding NewMembershipPeriodYearText, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="1405" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="4">
+                                <StackPanel Grid.Column="3"
+                                            Width="75"
+                                            Margin="10,0,0,0"
+                                            Visibility="{Binding ShowNewTaskPeriodMonth, Converter={StaticResource BoolToVis}}">
                                     <TextBlock Text="ماه دوره" Style="{StaticResource FieldLabelStyle}" />
-                                    <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding NewMembershipPeriodMonthText, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding NewMembershipPeriodMonthText, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="1..12" />
                                 </StackPanel>
                             </Grid>
                             <TextBlock Text="عنوان دوره (مثلاً آذر ۱۴۰۵)" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBox Style="{StaticResource FluentTextBoxStyle}" Text="{Binding NewMembershipPeriodTitle, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource FluentTextBoxStyle}" Text="{Binding NewMembershipPeriodTitle, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="مثال: آذر ۱۴۰۵" />
                         </StackPanel>
 
                         <TextBlock Text="یادداشت و توضیحات" Style="{StaticResource FieldLabelStyle}" />

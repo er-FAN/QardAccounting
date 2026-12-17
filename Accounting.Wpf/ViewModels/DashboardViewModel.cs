@@ -30,6 +30,9 @@ public sealed class DashboardViewModel : ObservableObject, INavigableViewModel
     private int _upcomingInstallmentsCount;
     private decimal _upcomingInstallmentsAmount;
     private int _activeMembersCount;
+    private int _pendingMembershipFeesCount;
+    private int _overdueMembershipFeesCount;
+    private decimal _pendingMembershipFeesAmount;
     private int _todayTransactionsCount;
     private decimal _todayInboundTotal;
     private decimal _todayOutboundTotal;
@@ -55,11 +58,12 @@ public sealed class DashboardViewModel : ObservableObject, INavigableViewModel
 
         RefreshCommand = new AsyncRelayCommand(LoadAsync, onError: ex => _notification.ShowError(ex.Message));
         MarkOverdueCommand = new AsyncRelayCommand(MarkOverdueAsync, onError: ex => _notification.ShowError(ex.Message));
-        GoToMembersCommand = new RelayCommand(() => _navigateToSection(1));
-        GoToLoansCommand = new RelayCommand(() => _navigateToSection(2));
-        GoToJournalCommand = new RelayCommand(() => _navigateToSection(3));
-        GoToReportsCommand = new RelayCommand(() => _navigateToSection(4));
-        GoToAccountsCommand = new RelayCommand(() => _navigateToSection(5));
+        GoToMembersCommand = new RelayCommand(() => { CloseDrawer(); _navigateToSection(1); });
+        GoToLoansCommand = new RelayCommand(() => { CloseDrawer(); _navigateToSection(2); });
+        GoToMembershipFeesCommand = new RelayCommand(() => { CloseDrawer(); _navigateToSection(3); });
+        GoToJournalCommand = new RelayCommand(() => { CloseDrawer(); _navigateToSection(4); });
+        GoToAccountsCommand = new RelayCommand(() => { CloseDrawer(); _navigateToSection(5); });
+        GoToReportsCommand = new RelayCommand(() => { CloseDrawer(); _navigateToSection(6); });
         InspectInstallmentCommand = new RelayCommand(p => OpenInstallmentDrawer(p as LoanOrInstallmentDto));
         InspectTransactionCommand = new RelayCommand(p => OpenTransactionDrawer(p as JournalEntryDto));
         CloseDrawerCommand = new RelayCommand(CloseDrawer);
@@ -80,6 +84,7 @@ public sealed class DashboardViewModel : ObservableObject, INavigableViewModel
     public ICommand GoToJournalCommand { get; }
     public ICommand GoToReportsCommand { get; }
     public ICommand GoToAccountsCommand { get; }
+    public ICommand GoToMembershipFeesCommand { get; }
     public ICommand InspectInstallmentCommand { get; }
     public ICommand InspectTransactionCommand { get; }
     public ICommand CloseDrawerCommand { get; }
@@ -96,6 +101,9 @@ public sealed class DashboardViewModel : ObservableObject, INavigableViewModel
     public int UpcomingInstallmentsCount { get => _upcomingInstallmentsCount; private set => SetProperty(ref _upcomingInstallmentsCount, value); }
     public decimal UpcomingInstallmentsAmount { get => _upcomingInstallmentsAmount; private set => SetProperty(ref _upcomingInstallmentsAmount, value); }
     public int ActiveMembersCount { get => _activeMembersCount; private set => SetProperty(ref _activeMembersCount, value); }
+    public int PendingMembershipFeesCount { get => _pendingMembershipFeesCount; private set => SetProperty(ref _pendingMembershipFeesCount, value); }
+    public int OverdueMembershipFeesCount { get => _overdueMembershipFeesCount; private set => SetProperty(ref _overdueMembershipFeesCount, value); }
+    public decimal PendingMembershipFeesAmount { get => _pendingMembershipFeesAmount; private set => SetProperty(ref _pendingMembershipFeesAmount, value); }
     public int TodayTransactionsCount { get => _todayTransactionsCount; private set => SetProperty(ref _todayTransactionsCount, value); }
     public decimal TodayInboundTotal { get => _todayInboundTotal; private set => SetProperty(ref _todayInboundTotal, value); }
     public decimal TodayOutboundTotal { get => _todayOutboundTotal; private set => SetProperty(ref _todayOutboundTotal, value); }
@@ -149,6 +157,9 @@ public sealed class DashboardViewModel : ObservableObject, INavigableViewModel
             UpcomingInstallmentsCount = summary.UpcomingInstallmentsCount;
             UpcomingInstallmentsAmount = summary.UpcomingInstallmentsAmount;
             ActiveMembersCount = summary.ActiveMembersCount;
+            PendingMembershipFeesCount = summary.PendingMembershipFeesCount;
+            OverdueMembershipFeesCount = summary.OverdueMembershipFeesCount;
+            PendingMembershipFeesAmount = summary.PendingMembershipFeesAmount;
             TodayTransactionsCount = summary.TodayTransactionsCount;
             TodayInboundTotal = summary.TodayInboundTotal;
             TodayOutboundTotal = summary.TodayOutboundTotal;
@@ -214,5 +225,11 @@ public sealed class DashboardViewModel : ObservableObject, INavigableViewModel
     public void CloseDrawer()
     {
         IsDrawerOpen = false;
+        _selectedUrgentInstallment = null;
+        _selectedRecentTx = null;
+        OnPropertyChanged(nameof(SelectedUrgentInstallment));
+        OnPropertyChanged(nameof(SelectedRecentTx));
+        OnPropertyChanged(nameof(IsInstallmentDrawer));
+        OnPropertyChanged(nameof(IsTransactionDrawer));
     }
 }

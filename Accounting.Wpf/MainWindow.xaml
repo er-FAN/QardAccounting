@@ -9,12 +9,22 @@
         Height="860"
         MinWidth="1100"
         MinHeight="680"
+        WindowStyle="None"
+        ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
         FlowDirection="RightToLeft"
         xml:lang="fa-IR"
         FontFamily="{StaticResource PrimaryPersianFont}"
         Background="{StaticResource AppBackgroundBrush}"
         PreviewKeyDown="Window_PreviewKeyDown">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="46"
+                      CornerRadius="14"
+                      GlassFrameThickness="0"
+                      ResizeBorderThickness="6"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
 
     <Window.InputBindings>
         <KeyBinding Key="D1" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="0" />
@@ -23,6 +33,7 @@
         <KeyBinding Key="D4" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="3" />
         <KeyBinding Key="D5" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="4" />
         <KeyBinding Key="D6" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="5" />
+        <KeyBinding Key="D7" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="6" />
         <KeyBinding Key="F5" Command="{Binding RefreshActiveCommand}" />
         <KeyBinding Key="Escape" Command="{Binding CloseActiveDrawerCommand}" />
     </Window.InputBindings>
@@ -37,6 +48,9 @@
         <DataTemplate DataType="{x:Type vm:LoansAndInstallmentsViewModel}">
             <views:LoansAndInstallmentsView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:MembershipFeesViewModel}">
+            <views:MembershipFeesView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:AccountingDocumentsViewModel}">
             <views:AccountingDocumentsView />
         </DataTemplate>
@@ -48,189 +62,304 @@
         </DataTemplate>
     </Window.Resources>
 
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="262" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+    <Border x:Name="WindowFrameBorder"
+            Background="{StaticResource AppBackgroundBrush}"
+            BorderBrush="{StaticResource WindowFrameBorderBrush}"
+            BorderThickness="1">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="262" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-        <!-- Right-side Navigation Rail (Natural RTL Col 0) -->
-        <Border Grid.Column="0" Background="{StaticResource SidebarBackgroundBrush}">
-            <DockPanel>
-                <!-- Brand Header -->
+            <!-- macOS Frosted Light Sidebar (Finder / System Settings style) -->
+            <Border Grid.Column="0"
+                    Background="{StaticResource MacSidebarBrush}"
+                    BorderBrush="{StaticResource SidebarDividerBrush}"
+                    BorderThickness="0,0,1,0">
+                <DockPanel>
+                    <!-- Traffic Lights + App Brand Header -->
+                    <Border DockPanel.Dock="Top"
+                            Padding="16,14,16,16"
+                            BorderBrush="{StaticResource SidebarDividerBrush}"
+                            BorderThickness="0,0,0,1">
+                        <StackPanel>
+                            <!-- macOS Traffic Lights (Close / Minimize / Zoom) -->
+                            <StackPanel Orientation="Horizontal"
+                                        Margin="0,0,0,16"
+                                        WindowChrome.IsHitTestVisibleInChrome="True">
+                                <Button Style="{StaticResource MacTrafficLightButtonStyle}"
+                                        Background="{StaticResource TrafficRedBrush}"
+                                        BorderBrush="{StaticResource TrafficRedBorderBrush}"
+                                        Content="×"
+                                        ToolTip="بستن برنامه"
+                                        Click="CloseWindowButton_Click"
+                                        Margin="0,0,8,0" />
+                                <Button Style="{StaticResource MacTrafficLightButtonStyle}"
+                                        Background="{StaticResource TrafficYellowBrush}"
+                                        BorderBrush="{StaticResource TrafficYellowBorderBrush}"
+                                        Content="−"
+                                        ToolTip="کوچک کردن پنجره"
+                                        Click="MinimizeWindowButton_Click"
+                                        Margin="0,0,8,0" />
+                                <Button Style="{StaticResource MacTrafficLightButtonStyle}"
+                                        Background="{StaticResource TrafficGreenBrush}"
+                                        BorderBrush="{StaticResource TrafficGreenBorderBrush}"
+                                        Content="+"
+                                        ToolTip="بزرگ‌نمایی / بازگردانی پنجره"
+                                        Click="MaximizeWindowButton_Click" />
+                            </StackPanel>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0"
+                                        Width="38"
+                                        Height="38"
+                                        CornerRadius="10"
+                                        Background="{StaticResource MacBlueButtonBrush}"
+                                        Effect="{StaticResource SegmentedPillShadow}"
+                                        Margin="0,0,11,0">
+                                    <Path Data="{StaticResource IconLoans}"
+                                          FlowDirection="LeftToRight"
+                                          Width="19"
+                                          Height="19"
+                                          Stretch="Uniform"
+                                          Fill="White"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="حسابداری قرض‌الحسنه" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="Bold" FontSize="14" />
+                                    <TextBlock Text="{Binding FundName}"
+                                               Foreground="{StaticResource SidebarMutedBrush}"
+                                               FontSize="11.5"
+                                               Margin="0,2,0,0"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Keyboard Hints Footer (100% Persian) -->
+                    <Border DockPanel.Dock="Bottom"
+                            Padding="16,12"
+                            BorderBrush="{StaticResource SidebarDividerBrush}"
+                            BorderThickness="0,1,0,0">
+                        <StackPanel>
+                            <TextBlock Text="میانبرهای صفحه‌کلید:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4" />
+                            <TextBlock Text="کنترل+۱ تا ۷: جابجایی بخش‌ها • کنترل+ف: جستجو" Foreground="{StaticResource SidebarMutedBrush}" FontSize="10.5" TextWrapping="Wrap" />
+                            <TextBlock Text="کنترل+ن: ثبت جدید • اف۵: بروزرسانی • اسکیپ: بستن پنل" Foreground="{StaticResource SidebarMutedBrush}" FontSize="10.5" Margin="0,3,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Navigation Items with Section Icons -->
+                    <ItemsControl ItemsSource="{Binding Sections}" Margin="0,12,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <RadioButton GroupName="MainNavigation"
+                                             Style="{StaticResource NavItemStyle}"
+                                             IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                             Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                             CommandParameter="{Binding Index}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <Path Grid.Column="0"
+                                              FlowDirection="LeftToRight"
+                                              Width="15"
+                                              Height="15"
+                                              Stretch="Uniform"
+                                              Margin="0,0,10,0"
+                                              VerticalAlignment="Center">
+                                            <Path.Style>
+                                                <Style TargetType="Path">
+                                                    <Setter Property="Data" Value="{StaticResource IconDashboard}" />
+                                                    <Setter Property="Fill" Value="{StaticResource BrandPrimaryBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="True">
+                                                            <Setter Property="Fill" Value="White" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IconKey}" Value="IconMembers">
+                                                            <Setter Property="Data" Value="{StaticResource IconMembers}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IconKey}" Value="IconLoans">
+                                                            <Setter Property="Data" Value="{StaticResource IconLoans}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IconKey}" Value="IconMembershipFee">
+                                                            <Setter Property="Data" Value="{StaticResource IconMembershipFee}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IconKey}" Value="IconJournal">
+                                                            <Setter Property="Data" Value="{StaticResource IconJournal}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IconKey}" Value="IconReports">
+                                                            <Setter Property="Data" Value="{StaticResource IconReports}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IconKey}" Value="IconAccounts">
+                                                            <Setter Property="Data" Value="{StaticResource IconAccounts}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Path.Style>
+                                        </Path>
+
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding Title}"
+                                                   VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" />
+
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding ShortcutHint}"
+                                                   FontSize="10"
+                                                   VerticalAlignment="Center"
+                                                   Margin="8,0,0,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{StaticResource SidebarMutedBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="True">
+                                                            <Setter Property="Foreground" Value="#D9FFFFFF" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Grid>
+                                </RadioButton>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+            </Border>
+
+            <!-- Main Workspace Content -->
+            <DockPanel Grid.Column="1">
+                <!-- macOS Unified Titlebar Strip (Draggable Caption Area) -->
                 <Border DockPanel.Dock="Top"
-                        Padding="18,22,18,18"
-                        BorderBrush="{StaticResource SidebarDividerBrush}"
-                        BorderThickness="0,0,0,1">
+                        Height="46"
+                        Background="{StaticResource TitlebarBackgroundBrush}"
+                        BorderBrush="{StaticResource BorderSubtleBrush}"
+                        BorderThickness="0,0,0,1"
+                        Padding="22,0">
                     <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0"
-                                Width="40"
-                                Height="40"
-                                CornerRadius="10"
-                                Background="{StaticResource BrandPrimaryBrush}"
-                                Margin="0,0,12,0">
-                            <Path Data="{StaticResource IconLoans}"
-                                  FlowDirection="LeftToRight"
-                                  Width="20"
-                                  Height="20"
-                                  Stretch="Uniform"
-                                  Fill="White"
-                                  HorizontalAlignment="Center"
-                                  VerticalAlignment="Center" />
-                        </Border>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="حسابداری قرض‌الحسنه" Foreground="White" FontWeight="Bold" FontSize="14.5" />
-                            <TextBlock Text="{Binding FundName}"
-                                       Foreground="#9EB3AF"
-                                       FontSize="11.5"
-                                       Margin="0,3,0,0"
-                                       TextTrimming="CharacterEllipsis" />
+
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding SelectedSection.Title}"
+                                       FontSize="14"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       VerticalAlignment="Center" />
+                            <Border Background="{StaticResource SurfaceSubtleBrush}"
+                                    BorderBrush="{StaticResource BorderSubtleBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="7"
+                                    Padding="9,3"
+                                    Margin="12,0,0,0"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="{Binding FundName}"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextSecondaryBrush}" />
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    WindowChrome.IsHitTestVisibleInChrome="True">
+                            <Button Style="{StaticResource ToolbarGhostButtonStyle}"
+                                    Command="{Binding RefreshActiveCommand}"
+                                    ToolTip="بروزرسانی صفحه فعال (اف۵)"
+                                    Padding="9,5">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconRefresh}"
+                                          FlowDirection="LeftToRight"
+                                          Width="13"
+                                          Height="13"
+                                          Stretch="Uniform"
+                                          Fill="{StaticResource TextSecondaryBrush}"
+                                          Margin="0,0,6,0" />
+                                    <TextBlock Text="بروزرسانی" FontSize="11.5" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                     </Grid>
                 </Border>
 
-                <!-- Keyboard Hints Footer (100% Persian) -->
-                <Border DockPanel.Dock="Bottom"
-                        Padding="16,13"
-                        BorderBrush="{StaticResource SidebarDividerBrush}"
-                        BorderThickness="0,1,0,0">
-                    <StackPanel>
-                        <TextBlock Text="میانبرهای صفحه‌کلید:" Foreground="#9EB3AF" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4" />
-                        <TextBlock Text="کنترل+۱ تا ۶: جابجایی بخش‌ها • کنترل+ف: جستجو" Foreground="#6F8580" FontSize="10.5" TextWrapping="Wrap" />
-                        <TextBlock Text="کنترل+ن: ثبت جدید • اف۵: بروزرسانی • اسکیپ: بستن پنل" Foreground="#6F8580" FontSize="10.5" Margin="0,3,0,0" TextWrapping="Wrap" />
-                    </StackPanel>
+                <!-- Global Indeterminate Progress Bar while active view loads -->
+                <ProgressBar DockPanel.Dock="Top"
+                             Style="{StaticResource TopLoadingProgressBarStyle}"
+                             Visibility="{Binding CurrentViewModel.IsLoading, Converter={StaticResource BoolToVis}}" />
+
+                <!-- Global Notification Banner (iOS / macOS Toast Style) -->
+                <Border DockPanel.Dock="Top"
+                        Margin="24,14,24,0"
+                        Padding="14,10"
+                        CornerRadius="11"
+                        BorderThickness="1"
+                        Effect="{StaticResource CardShadow}"
+                        Visibility="{Binding Notification.IsVisible, Converter={StaticResource BoolToVis}}">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="{StaticResource InfoBgBrush}" />
+                            <Setter Property="BorderBrush" Value="{StaticResource InfoBorderBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Notification.Kind}" Value="{x:Static services:NotificationKind.Success}">
+                                    <Setter Property="Background" Value="{StaticResource SuccessBgBrush}" />
+                                    <Setter Property="BorderBrush" Value="{StaticResource SuccessBorderBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Notification.Kind}" Value="{x:Static services:NotificationKind.Warning}">
+                                    <Setter Property="Background" Value="{StaticResource WarningBgBrush}" />
+                                    <Setter Property="BorderBrush" Value="{StaticResource WarningBorderBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Notification.Kind}" Value="{x:Static services:NotificationKind.Error}">
+                                    <Setter Property="Background" Value="{StaticResource DangerBgBrush}" />
+                                    <Setter Property="BorderBrush" Value="{StaticResource DangerBorderBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding Notification.Message}"
+                                   TextWrapping="Wrap"
+                                   FontSize="12.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   VerticalAlignment="Center" />
+                        <Button Grid.Column="1"
+                                Style="{StaticResource ToolbarGhostButtonStyle}"
+                                Command="{Binding DismissNotificationCommand}"
+                                ToolTip="بستن پیام"
+                                Padding="6,3"
+                                Margin="10,0,0,0">
+                            <Path Data="{StaticResource IconClose}"
+                                  FlowDirection="LeftToRight"
+                                  Width="11"
+                                  Height="11"
+                                  Stretch="Uniform"
+                                  Fill="{StaticResource TextSecondaryBrush}" />
+                        </Button>
+                    </Grid>
                 </Border>
 
-                <!-- Navigation Items with Section Icons -->
-                <ItemsControl ItemsSource="{Binding Sections}" Margin="0,14,0,0">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <RadioButton GroupName="MainNavigation"
-                                         Style="{StaticResource NavItemStyle}"
-                                         IsChecked="{Binding IsSelected, Mode=OneWay}"
-                                         Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                         CommandParameter="{Binding Index}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-
-                                    <Path Grid.Column="0"
-                                          FlowDirection="LeftToRight"
-                                          Width="16"
-                                          Height="16"
-                                          Stretch="Uniform"
-                                          Margin="0,0,10,0"
-                                          VerticalAlignment="Center"
-                                          Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}">
-                                        <Path.Style>
-                                            <Style TargetType="Path">
-                                                <Setter Property="Data" Value="{StaticResource IconDashboard}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IconKey}" Value="IconMembers">
-                                                        <Setter Property="Data" Value="{StaticResource IconMembers}" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IconKey}" Value="IconLoans">
-                                                        <Setter Property="Data" Value="{StaticResource IconLoans}" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IconKey}" Value="IconJournal">
-                                                        <Setter Property="Data" Value="{StaticResource IconJournal}" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IconKey}" Value="IconReports">
-                                                        <Setter Property="Data" Value="{StaticResource IconReports}" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IconKey}" Value="IconAccounts">
-                                                        <Setter Property="Data" Value="{StaticResource IconAccounts}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Path.Style>
-                                    </Path>
-
-                                    <TextBlock Grid.Column="1"
-                                               Text="{Binding Title}"
-                                               VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis" />
-
-                                    <TextBlock Grid.Column="2"
-                                               Text="{Binding ShortcutHint}"
-                                               Foreground="#748C87"
-                                               FontSize="10"
-                                               VerticalAlignment="Center"
-                                               Margin="8,0,0,0" />
-                                </Grid>
-                            </RadioButton>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <!-- Active Screen Content -->
+                <ContentControl x:Name="ActiveSectionHost" Content="{Binding CurrentViewModel}" />
             </DockPanel>
-        </Border>
-
-        <!-- Main Workspace Content -->
-        <DockPanel Grid.Column="1">
-            <!-- Global Notification Banner (Grid-based RTL layout: Message on Start/Right, Close on End/Left) -->
-            <Border DockPanel.Dock="Top"
-                    Margin="24,14,24,0"
-                    Padding="14,10"
-                    CornerRadius="10"
-                    BorderThickness="1"
-                    Visibility="{Binding Notification.IsVisible, Converter={StaticResource BoolToVis}}">
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="Background" Value="{StaticResource InfoBgBrush}" />
-                        <Setter Property="BorderBrush" Value="{StaticResource InfoBorderBrush}" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Notification.Kind}" Value="{x:Static services:NotificationKind.Success}">
-                                <Setter Property="Background" Value="{StaticResource SuccessBgBrush}" />
-                                <Setter Property="BorderBrush" Value="{StaticResource SuccessBorderBrush}" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Notification.Kind}" Value="{x:Static services:NotificationKind.Warning}">
-                                <Setter Property="Background" Value="{StaticResource WarningBgBrush}" />
-                                <Setter Property="BorderBrush" Value="{StaticResource WarningBorderBrush}" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Notification.Kind}" Value="{x:Static services:NotificationKind.Error}">
-                                <Setter Property="Background" Value="{StaticResource DangerBgBrush}" />
-                                <Setter Property="BorderBrush" Value="{StaticResource DangerBorderBrush}" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0"
-                               Text="{Binding Notification.Message}"
-                               TextWrapping="Wrap"
-                               FontSize="12.5"
-                               FontWeight="SemiBold"
-                               Foreground="{StaticResource TextPrimaryBrush}"
-                               VerticalAlignment="Center" />
-                    <Button Grid.Column="1"
-                            Style="{StaticResource ToolbarGhostButtonStyle}"
-                            Command="{Binding DismissNotificationCommand}"
-                            ToolTip="بستن پیام"
-                            Padding="6,3"
-                            Margin="10,0,0,0">
-                        <Path Data="{StaticResource IconClose}"
-                              FlowDirection="LeftToRight"
-                              Width="11"
-                              Height="11"
-                              Stretch="Uniform"
-                              Fill="{StaticResource TextSecondaryBrush}" />
-                    </Button>
-                </Grid>
-            </Border>
-
-            <!-- Active Screen Content -->
-            <ContentControl x:Name="ActiveSectionHost" Content="{Binding CurrentViewModel}" />
-        </DockPanel>
-    </Grid>
+        </Grid>
+    </Border>
 </Window>

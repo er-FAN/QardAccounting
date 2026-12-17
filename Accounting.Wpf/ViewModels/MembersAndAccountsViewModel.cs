@@ -56,6 +56,7 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
     private string _membershipDatePersian = PersianDateHelper.ToPersianDate(DateTime.Now);
 
     // Member Virtual Accounts & Ledger
+    private bool _isNewVirtualAccountOpen;
     private VirtualAccount? _selectedMemberAccount;
     private string _newVirtualAccountTitle = string.Empty;
     private VirtualAccountTypeOption _newVirtualAccountType;
@@ -64,7 +65,7 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
     private bool _isDepositOperation = true;
     private RealAccount? _selectedRealAccount;
     private string _operationAmountText = string.Empty;
-    private string _operationDatePersian = PersianDateHelper.ToPersianDate(DateTime.Now);
+    private string _operationDatePersian = PersianDateHelper.ToPersianDate(DateTime.Now, includeTime: true);
     private PaymentMethodDisplay _selectedPaymentMethod = PaymentMethodDisplay.CardToCard;
     private string _trackingCode = string.Empty;
     private string _operationDescription = string.Empty;
@@ -121,6 +122,7 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
         };
         _newVirtualAccountType = MemberVirtualAccountTypes[0];
 
+        ToggleNewVirtualAccountCommand = new RelayCommand(() => IsNewVirtualAccountOpen = !IsNewVirtualAccountOpen);
         OpenSavingsAccountCommand = new AsyncRelayCommand(OpenSavingsAccountAsync, onError: ex => _notification.ShowError(ex.Message));
         SubmitDepositOrWithdrawCommand = new AsyncRelayCommand(SubmitDepositOrWithdrawAsync, onError: ex => _notification.ShowError(ex.Message));
         ToggleQuickRealCommand = new RelayCommand(() => IsQuickRealOpen = !IsQuickRealOpen);
@@ -153,6 +155,7 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
     public ICommand CloseDrawerCommand { get; }
     public ICommand SaveMemberCommand { get; }
     public ICommand TogglePartyActiveCommand { get; }
+    public ICommand ToggleNewVirtualAccountCommand { get; }
     public ICommand OpenSavingsAccountCommand { get; }
     public ICommand SubmitDepositOrWithdrawCommand { get; }
     public ICommand ToggleQuickRealCommand { get; }
@@ -220,6 +223,7 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
         }
     }
 
+    public bool IsNewVirtualAccountOpen { get => _isNewVirtualAccountOpen; set => SetProperty(ref _isNewVirtualAccountOpen, value); }
     public string NewVirtualAccountTitle { get => _newVirtualAccountTitle; set => SetProperty(ref _newVirtualAccountTitle, value); }
     public VirtualAccountTypeOption NewVirtualAccountType { get => _newVirtualAccountType; set => SetProperty(ref _newVirtualAccountType, value); }
 
@@ -385,9 +389,10 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
 
         DrawerTitle = $"پرونده مالی عضو — {party.MemberCode}";
         DrawerSubtitle = $"{party.DisplayName} ({party.PartyTypeDisplay})";
+        IsNewVirtualAccountOpen = false;
         NewVirtualAccountTitle = $"پس‌انداز {party.DisplayName}";
         OperationAmountText = string.Empty;
-        OperationDatePersian = PersianDateHelper.ToPersianDate(DateTime.Now);
+        OperationDatePersian = PersianDateHelper.ToPersianDate(DateTime.Now, includeTime: true);
         TrackingCode = string.Empty;
         OperationDescription = string.Empty;
 
@@ -544,6 +549,7 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
             OwnerPartyId = SelectedParty.PartyId
         });
 
+        IsNewVirtualAccountOpen = false;
         _notification.ShowSuccess("حساب مجازی جدید برای عضو افتتاح شد.");
         await LoadMemberAccountsAsync(SelectedParty.PartyId);
     }
@@ -587,15 +593,17 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
             return;
         }
 
-        if (!PersianDateHelper.TryParseFlexibleDateToUtc(OperationDatePersian, endOfDay: false, out var occurredStartUtc))
+        if (!PersianDateHelper.TryParseFlexibleDateTimeToUtc(OperationDatePersian, out var hasExplicitTime, out var occurredStartUtc))
         {
-            _notification.ShowWarning("تاریخ عملیات نامعتبر است (مثال: 1405/09/26).");
+            _notification.ShowWarning("تاریخ و ساعت عملیات نامعتبر است (مثال: 1405/09/26 14:30).");
             return;
         }
         var occurredLocalDate = occurredStartUtc.ToLocalTime().Date;
-        var occurredUtc = occurredLocalDate == DateTime.Now.Date
-            ? DateTime.UtcNow
-            : DateTime.SpecifyKind(occurredLocalDate.AddHours(12), DateTimeKind.Local).ToUniversalTime();
+        var occurredUtc = hasExplicitTime
+            ? occurredStartUtc
+            : occurredLocalDate == DateTime.Now.Date
+                ? DateTime.UtcNow
+                : DateTime.SpecifyKind(occurredLocalDate.AddHours(12), DateTimeKind.Local).ToUniversalTime();
 
         var fundParty = await _fundContext.GetOrCreateFundPartyAsync();
         if (fundParty.Id == SelectedParty.PartyId)

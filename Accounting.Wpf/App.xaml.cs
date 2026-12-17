@@ -30,6 +30,7 @@ public partial class App : Application
 
         var dbPath = Path.Combine(appDataDir, "qard_accounting.db");
         var authFilePath = Path.Combine(appDataDir, "auth.json");
+        var columnPrefsPath = Path.Combine(appDataDir, "table_columns.json");
 
         var services = new ServiceCollection();
 
@@ -37,6 +38,7 @@ public partial class App : Application
         services.AddAccountingCore(dbPath);
 
         // WPF Application Services
+        services.AddSingleton<ITableColumnPreferencesService>(_ => new TableColumnPreferencesService(columnPrefsPath));
         services.AddSingleton<INotificationService, NotificationService>();
         services.AddSingleton<IReportExportService, ReportExportService>();
         services.AddScoped<IFundContextService>(sp =>
@@ -62,6 +64,7 @@ public partial class App : Application
                 navigate));
         services.AddTransient<MembersAndAccountsViewModel>();
         services.AddTransient<LoansAndInstallmentsViewModel>();
+        services.AddTransient<MembershipFeesViewModel>();
         services.AddTransient<AccountingDocumentsViewModel>();
         services.AddTransient<ReportsAndSettingsViewModel>();
         services.AddTransient<AccountsManagementViewModel>();
@@ -69,6 +72,9 @@ public partial class App : Application
         services.AddSingleton<MainWindow>();
 
         _serviceProvider = services.BuildServiceProvider();
+
+        // Eagerly initialize column visibility preferences so DataGrids load saved columns immediately
+        _ = _serviceProvider.GetRequiredService<ITableColumnPreferencesService>();
 
         // Apply EF Core SQLite migrations cleanly (zero demo/seed data)
         try

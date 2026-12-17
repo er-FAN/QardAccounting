@@ -206,6 +206,7 @@ public class VirtualTransactionService : IVirtualTransactionService
             .AsNoTracking()
             .Include(v => v.SourceVirtualAccount)
             .Include(v => v.DestinationVirtualAccount)
+            .Include(v => v.ScheduledTask)
             .Where(v => v.RelatedTransactionId == transactionId)
             .OrderBy(v => v.OccurredAtUtc)
             .ToListAsync(cancellationToken);

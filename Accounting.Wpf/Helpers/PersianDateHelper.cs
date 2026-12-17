@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace Accounting.Wpf.Helpers;
@@ -17,6 +18,106 @@ public static class PersianDateHelper
         "مهر", "آبان", "آذر",
         "دی", "بهمن", "اسفند"
     };
+
+    public static IReadOnlyList<string> MonthNames => PersianMonths;
+
+    public static string GetMonthName(int month) =>
+        month is >= 1 and <= 12 ? PersianMonths[month - 1] : string.Empty;
+
+    public static (int Year, int Month, int Day) GetPersianYmd(DateTime utcOrLocal)
+    {
+        var local = utcOrLocal.Kind == DateTimeKind.Utc
+            ? utcOrLocal.ToLocalTime()
+            : utcOrLocal.Kind == DateTimeKind.Unspecified
+                ? DateTime.SpecifyKind(utcOrLocal, DateTimeKind.Utc).ToLocalTime()
+                : utcOrLocal;
+
+        return (Calendar.GetYear(local), Calendar.GetMonth(local), Calendar.GetDayOfMonth(local));
+    }
+
+    public static int GetDaysInPersianMonth(int year, int month)
+    {
+        if (year < 1 || year > 9378 || month < 1 || month > 12) return 30;
+        return Calendar.GetDaysInMonth(year, month);
+    }
+
+    /// <summary>
+    /// Returns 0 for Saturday, 1 for Sunday, ..., 6 for Friday.
+    /// </summary>
+    public static int GetFirstDayOfMonthOffset(int year, int month)
+    {
+        var dt = Calendar.ToDateTime(year, month, 1, 0, 0, 0, 0);
+        return ((int)dt.DayOfWeek - (int)DayOfWeek.Saturday + 7) % 7;
+    }
+
+    public static string FormatPersianDate(int year, int month, int day, bool includeTime = false, int hour = 0, int minute = 0)
+    {
+        var datePart = $"{year:0000}/{month:00}/{day:00}";
+        return includeTime ? $"{datePart} {hour:00}:{minute:00}" : datePart;
+    }
+
+    public static bool TryParsePersianParts(
+        string? input,
+        out int year,
+        out int month,
+        out int day,
+        out int hour,
+        out int minute)
+    {
+        year = month = day = hour = minute = 0;
+        if (string.IsNullOrWhiteSpace(input))
+            return false;
+
+        var normalized = NormalizeDigits(input.Trim()).Replace('-', '/');
+        var tokens = normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (tokens.Length == 0 || tokens.Length > 2)
+            return false;
+
+        var dateParts = tokens[0].Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (dateParts.Length != 3 ||
+            !int.TryParse(dateParts[0], out year) ||
+            !int.TryParse(dateParts[1], out month) ||
+            !int.TryParse(dateParts[2], out day))
+        {
+            return false;
+        }
+
+        if (tokens.Length == 2)
+        {
+            var timeParts = tokens[1].Split(':', StringSplitOptions.RemoveEmptyEntries);
+            if (timeParts.Length < 2 ||
+                !int.TryParse(timeParts[0], out hour) ||
+                !int.TryParse(timeParts[1], out minute) ||
+                hour < 0 || hour > 23 || minute < 0 || minute > 59)
+            {
+                return false;
+            }
+        }
+
+        try
+        {
+            if (year is >= 1300 and <= 1599)
+            {
+                _ = Calendar.ToDateTime(year, month, day, hour, minute, 0, 0);
+                return true;
+            }
+
+            if (year is >= 1900 and <= 2200)
+            {
+                var greg = new DateTime(year, month, day, hour, minute, 0, DateTimeKind.Local);
+                year = Calendar.GetYear(greg);
+                month = Calendar.GetMonth(greg);
+                day = Calendar.GetDayOfMonth(greg);
+                return true;
+            }
+        }
+        catch
+        {
+            return false;
+        }
+
+        return false;
+    }
 
     public static string ToPersianDate(DateTime utcOrLocal, bool includeTime = false)
     {
@@ -48,8 +149,8 @@ public static class PersianDateHelper
     }
 
     /// <summary>
-    /// Parses either a Persian date (e.g. 1405/09/26 or ۱۴۰۵/۰۹/۲۶) or Gregorian ISO date (2026-12-17)
-    /// into a UTC DateTime at local start-of-day (or end-of-day when <paramref name="endOfDay"/> is true).
+    /// Parses either a Persian date (e.g. 1405/09/26 or 1405/09/26 14:30) or Gregorian ISO date (2026-12-17)
+    /// into a UTC DateTime at local start-of-day (or end-of-day when <paramref name="endOfDay"/> is true and no time is given).
     /// </summary>
     public static bool TryParseFlexibleDateToUtc(string? input, bool endOfDay, out DateTime utcResult)
     {
@@ -58,7 +159,11 @@ public static class PersianDateHelper
             return false;
 
         var normalized = NormalizeDigits(input.Trim()).Replace('-', '/');
-        var parts = normalized.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var tokens = normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (tokens.Length == 0 || tokens.Length > 2)
+            return false;
+
+        var parts = tokens[0].Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length != 3 ||
             !int.TryParse(parts[0], out var y) ||
             !int.TryParse(parts[1], out var m) ||
@@ -67,24 +172,41 @@ public static class PersianDateHelper
             return false;
         }
 
+        int hour = 0, minute = 0, second = 0;
+        var hasTime = false;
+        if (tokens.Length == 2)
+        {
+            var tParts = tokens[1].Split(':', StringSplitOptions.RemoveEmptyEntries);
+            if (tParts.Length < 2 ||
+                !int.TryParse(tParts[0], out hour) ||
+                !int.TryParse(tParts[1], out minute) ||
+                hour < 0 || hour > 23 || minute < 0 || minute > 59)
+            {
+                return false;
+            }
+            if (tParts.Length >= 3 && int.TryParse(tParts[2], out var sec) && sec >= 0 && sec <= 59)
+                second = sec;
+            hasTime = true;
+        }
+
         try
         {
             DateTime localDate;
             if (y is >= 1300 and <= 1599)
             {
-                localDate = Calendar.ToDateTime(y, m, d, 0, 0, 0, 0);
+                localDate = Calendar.ToDateTime(y, m, d, hour, minute, second, 0);
                 localDate = DateTime.SpecifyKind(localDate, DateTimeKind.Local);
             }
             else if (y is >= 1900 and <= 2200)
             {
-                localDate = new DateTime(y, m, d, 0, 0, 0, DateTimeKind.Local);
+                localDate = new DateTime(y, m, d, hour, minute, second, DateTimeKind.Local);
             }
             else
             {
                 return false;
             }
 
-            if (endOfDay)
+            if (!hasTime && endOfDay)
                 localDate = localDate.AddDays(1).AddTicks(-1);
 
             utcResult = localDate.ToUniversalTime();
@@ -94,6 +216,19 @@ public static class PersianDateHelper
         {
             return false;
         }
+    }
+
+    public static bool TryParseFlexibleDateTimeToUtc(string? input, out bool hasExplicitTime, out DateTime utcResult)
+    {
+        hasExplicitTime = false;
+        utcResult = default;
+        if (string.IsNullOrWhiteSpace(input))
+            return false;
+
+        var normalized = NormalizeDigits(input.Trim()).Replace('-', '/');
+        var tokens = normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        hasExplicitTime = tokens.Length == 2;
+        return TryParseFlexibleDateToUtc(input, endOfDay: false, out utcResult);
     }
 
     public static (DateTime FromUtc, DateTime ToUtc) GetPresetRangeUtc(string presetKey)

@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -12,7 +13,43 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = viewModel;
-        Loaded += async (_, _) => await viewModel.InitializeAsync();
+        StateChanged += MainWindow_StateChanged;
+        Loaded += async (_, _) =>
+        {
+            MaxHeight = SystemParameters.MaximizedPrimaryScreenHeight;
+            await viewModel.InitializeAsync();
+        };
+    }
+
+    private void MainWindow_StateChanged(object? sender, EventArgs e)
+    {
+        if (WindowState == WindowState.Maximized)
+        {
+            WindowFrameBorder.Padding = new Thickness(7);
+            WindowFrameBorder.BorderThickness = new Thickness(0);
+        }
+        else
+        {
+            WindowFrameBorder.Padding = new Thickness(0);
+            WindowFrameBorder.BorderThickness = new Thickness(1);
+        }
+    }
+
+    private void CloseWindowButton_Click(object sender, RoutedEventArgs e)
+    {
+        Close();
+    }
+
+    private void MinimizeWindowButton_Click(object sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState.Minimized;
+    }
+
+    private void MaximizeWindowButton_Click(object sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState == WindowState.Maximized
+            ? WindowState.Normal
+            : WindowState.Maximized;
     }
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -39,6 +76,10 @@ public partial class MainWindow : Window
                     break;
                 case LoansAndInstallmentsViewModel l when l.OpenNewLoanDrawerCommand.CanExecute(null):
                     l.OpenNewLoanDrawerCommand.Execute(null);
+                    e.Handled = true;
+                    break;
+                case MembershipFeesViewModel mf when mf.OpenDefineFeeDrawerCommand.CanExecute(null):
+                    mf.OpenDefineFeeDrawerCommand.Execute(null);
                     e.Handled = true;
                     break;
                 case AccountingDocumentsViewModel a when a.OpenNewRealTxDrawerCommand.CanExecute(null):

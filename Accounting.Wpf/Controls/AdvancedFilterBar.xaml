@@ -1,6 +1,8 @@
 <UserControl x:Class="Accounting.Wpf.Controls.AdvancedFilterBar"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Accounting.Wpf.Controls"
+             xmlns:helpers="clr-namespace:Accounting.Wpf.Helpers"
              FlowDirection="RightToLeft">
     <Border Style="{StaticResource CardBorderStyle}" Padding="16,13" Margin="0,0,0,12">
         <StackPanel>
@@ -185,6 +187,7 @@
                                 <TextBlock Text="مقدار متنی" Style="{StaticResource FieldLabelStyle}" />
                                 <TextBox Style="{StaticResource FluentTextBoxStyle}"
                                          IsEnabled="{Binding RequiresValueInput}"
+                                         helpers:TextBoxHint.Placeholder="عبارت مورد نظر را وارد کنید..."
                                          Text="{Binding TextValue, UpdateSourceTrigger=PropertyChanged}">
                                     <TextBox.InputBindings>
                                         <KeyBinding Key="Return" Command="{Binding AddFilterCommand}" />
@@ -194,7 +197,7 @@
 
                             <!-- Numeric Input -->
                             <StackPanel Visibility="{Binding IsNumericColumn, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="مبلغ / عدد (ریال)" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBlock Text="مقدار / مبلغ عددی" Style="{StaticResource FieldLabelStyle}" />
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -204,6 +207,7 @@
                                     <TextBox Grid.Column="0"
                                              Style="{StaticResource FluentTextBoxStyle}"
                                              FlowDirection="LeftToRight"
+                                             helpers:TextBoxHint.Placeholder="حداقل یا مقدار دقیق"
                                              Text="{Binding NumericFromText, UpdateSourceTrigger=PropertyChanged}"
                                              ToolTip="حداقل یا مقدار دقیق" />
                                     <TextBlock Grid.Column="1"
@@ -214,9 +218,10 @@
                                     <TextBox Grid.Column="2"
                                              Style="{StaticResource FluentTextBoxStyle}"
                                              FlowDirection="LeftToRight"
+                                             helpers:TextBoxHint.Placeholder="حداکثر مقدار"
                                              Text="{Binding NumericToText, UpdateSourceTrigger=PropertyChanged}"
                                              Visibility="{Binding IsBetweenOperator, Converter={StaticResource BoolToVis}}"
-                                             ToolTip="حداکثر مبلغ" />
+                                             ToolTip="حداکثر مقدار" />
                                 </Grid>
                             </StackPanel>
 
@@ -245,22 +250,18 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBox Grid.Column="0"
-                                             Style="{StaticResource FluentTextBoxStyle}"
-                                             FlowDirection="LeftToRight"
-                                             Text="{Binding DateFromText, UpdateSourceTrigger=PropertyChanged}"
-                                             ToolTip="از تاریخ (مثال: 1405/09/01)" />
+                                    <controls:PersianDatePicker Grid.Column="0"
+                                                                SelectedPersianDate="{Binding DateFromText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                Placeholder="از تاریخ (مثال: 1405/09/01)" />
                                     <TextBlock Grid.Column="1"
                                                Text="تا"
                                                VerticalAlignment="Center"
                                                Margin="8,0"
                                                Visibility="{Binding IsBetweenOperator, Converter={StaticResource BoolToVis}}" />
-                                    <TextBox Grid.Column="2"
-                                             Style="{StaticResource FluentTextBoxStyle}"
-                                             FlowDirection="LeftToRight"
-                                             Text="{Binding DateToText, UpdateSourceTrigger=PropertyChanged}"
-                                             Visibility="{Binding IsBetweenOperator, Converter={StaticResource BoolToVis}}"
-                                             ToolTip="تا تاریخ (مثال: 1405/09/30)" />
+                                    <controls:PersianDatePicker Grid.Column="2"
+                                                                SelectedPersianDate="{Binding DateToText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                Placeholder="تا تاریخ (مثال: 1405/09/30)"
+                                                                Visibility="{Binding IsBetweenOperator, Converter={StaticResource BoolToVis}}" />
                                 </Grid>
                             </StackPanel>
 

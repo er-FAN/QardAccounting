@@ -182,6 +182,18 @@ public sealed class AccountingQueryService : IAccountingQueryService
             Sort = new SortDescriptor { FieldName = nameof(JournalEntryDto.OccurredAtUtc), Direction = SortDirection.Descending }
         }, cancellationToken);
 
+        var openMembershipFees = await _unitOfWork.ScheduledTasks.Query()
+            .AsNoTracking()
+            .Where(t => t.TaskType == ScheduledTaskType.MembershipFee
+                        && t.Status != TaskExecutionStatus.Completed
+                        && t.Status != TaskExecutionStatus.Cancelled)
+            .Select(t => new { t.Id, t.Status, t.ExpectedAmount })
+            .ToListAsync(cancellationToken);
+
+        var overdueMembershipFeesCount = openMembershipFees.Count(f => f.Status == TaskExecutionStatus.Overdue);
+        var pendingMembershipFeesAmount = openMembershipFees.Sum(f =>
+            Math.Max(0m, (f.ExpectedAmount ?? 0m) - settledLookup.GetValueOrDefault(f.Id, 0m)));
+
         return new DashboardSummaryDto
         {
             TotalRealBalance = realAccounts.Where(a => a.IsActive).Sum(a => a.CurrentBalance),
@@ -202,6 +214,9 @@ public sealed class AccountingQueryService : IAccountingQueryService
             OverdueInstallmentsAmount = overdueInstallments.Sum(i => Math.Max(0m, (i.ExpectedAmount ?? 0m) - settledLookup.GetValueOrDefault(i.Id, 0m))),
             UpcomingInstallmentsCount = upcomingInstallments.Count,
             UpcomingInstallmentsAmount = upcomingInstallments.Sum(i => Math.Max(0m, (i.ExpectedAmount ?? 0m) - settledLookup.GetValueOrDefault(i.Id, 0m))),
+            PendingMembershipFeesCount = openMembershipFees.Count,
+            OverdueMembershipFeesCount = overdueMembershipFeesCount,
+            PendingMembershipFeesAmount = pendingMembershipFeesAmount,
             ActiveMembersCount = activeMembersCount,
             TodayTransactionsCount = todayTx.Count,
             TodayInboundTotal = todayTx.Where(t => t.Direction == TransactionDirection.Inbound).Sum(t => t.Amount),
@@ -526,6 +541,8 @@ public sealed class AccountingQueryService : IAccountingQueryService
                 nameof(LoanOrInstallmentDto.AdminFeePercent) => filtered.Where(r => r.AdminFeePercent.HasValue && MatchNumeric(r.AdminFeePercent.Value, filter)),
                 nameof(LoanOrInstallmentDto.AdminFeeAmount) => filtered.Where(r => r.AdminFeeAmount.HasValue && MatchNumeric(r.AdminFeeAmount.Value, filter)),
                 nameof(LoanOrInstallmentDto.InstallmentNumber) => filtered.Where(r => r.InstallmentNumber.HasValue && MatchNumeric(r.InstallmentNumber.Value, filter)),
+                nameof(LoanOrInstallmentDto.PeriodYear) => filtered.Where(r => r.PeriodYear.HasValue && MatchNumeric(r.PeriodYear.Value, filter)),
+                nameof(LoanOrInstallmentDto.PeriodMonth) => filtered.Where(r => r.PeriodMonth.HasValue && MatchNumeric(r.PeriodMonth.Value, filter)),
                 nameof(LoanOrInstallmentDto.ScheduledAtUtc) => filtered.Where(r => MatchDate(r.ScheduledAtUtc, filter)),
                 nameof(LoanOrInstallmentDto.CompletedAtUtc) => filtered.Where(r => r.CompletedAtUtc.HasValue && MatchDate(r.CompletedAtUtc.Value, filter)),
                 _ => filtered
@@ -1082,6 +1099,8 @@ public sealed class AccountingQueryService : IAccountingQueryService
             nameof(LoanOrInstallmentDto.PrincipalAmount) => asc ? q.OrderBy(x => x.PrincipalAmount) : q.OrderByDescending(x => x.PrincipalAmount),
             nameof(LoanOrInstallmentDto.AdminFeePercent) => asc ? q.OrderBy(x => x.AdminFeePercent) : q.OrderByDescending(x => x.AdminFeePercent),
             nameof(LoanOrInstallmentDto.FeeType) => asc ? q.OrderBy(x => x.FeeType) : q.OrderByDescending(x => x.FeeType),
+            nameof(LoanOrInstallmentDto.PeriodYear) => asc ? q.OrderBy(x => x.PeriodYear) : q.OrderByDescending(x => x.PeriodYear),
+            nameof(LoanOrInstallmentDto.PeriodMonth) => asc ? q.OrderBy(x => x.PeriodMonth) : q.OrderByDescending(x => x.PeriodMonth),
             nameof(LoanOrInstallmentDto.PeriodTitle) => asc ? q.OrderBy(x => x.PeriodTitle) : q.OrderByDescending(x => x.PeriodTitle),
             nameof(LoanOrInstallmentDto.ExpectedAmount) => asc ? q.OrderBy(x => x.ExpectedAmount) : q.OrderByDescending(x => x.ExpectedAmount),
             nameof(LoanOrInstallmentDto.SettledAmount) => asc ? q.OrderBy(x => x.SettledAmount) : q.OrderByDescending(x => x.SettledAmount),

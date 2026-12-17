@@ -116,6 +116,7 @@ public sealed class JournalEntryDto
     public string StatusDisplay { get; init; } = string.Empty;
     public string? Description { get; init; }
     public Guid? ReversedTransactionId { get; init; }
+    public string ReversalStatusDisplay => ReversedTransactionId.HasValue ? "دارای سند برگشتی" : "—";
 }
 
 public sealed class VirtualLedgerEntryDto
@@ -133,7 +134,9 @@ public sealed class VirtualLedgerEntryDto
     public TransactionStatus Status { get; init; }
     public string StatusDisplay { get; init; } = string.Empty;
     public Guid? RelatedTransactionId { get; init; }
+    public string RelatedTransactionDisplay => RelatedTransactionId.HasValue ? "سند واقعی متصل" : "حرکت دفتری";
     public Guid? ReversedVirtualTransactionId { get; init; }
+    public string ReversalStatusDisplay => ReversedVirtualTransactionId.HasValue ? "حرکت برگشتی" : "—";
     public Guid? ScheduledTaskId { get; init; }
     public string? ScheduledTaskTitle { get; init; }
     public string? Description { get; init; }
@@ -153,6 +156,9 @@ public sealed class DashboardSummaryDto
     public decimal OverdueInstallmentsAmount { get; init; }
     public int UpcomingInstallmentsCount { get; init; }
     public decimal UpcomingInstallmentsAmount { get; init; }
+    public int PendingMembershipFeesCount { get; init; }
+    public int OverdueMembershipFeesCount { get; init; }
+    public decimal PendingMembershipFeesAmount { get; init; }
     public int ActiveMembersCount { get; init; }
     public int TodayTransactionsCount { get; init; }
     public decimal TodayInboundTotal { get; init; }

@@ -2,11 +2,10 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- =========================================================
-         Enterprise DataGrid Styles (NN/g & Complex Data Table UX)
-         - Decluttered horizontal-only hairlines (no vertical grid noise)
-         - Distinct surface header with explicit RTL-aware sort chevrons
-         - Comfortable 44px row height + crisp hover & selected tones
-         - Full-stretch DataGridCell presenter for true numeric alignment
+         macOS NSTableView / Apple DataGrid Styles
+         - Clean rounded card surface, soft alternating zebra rows
+         - Subtle macOS header bar with System Blue sort chevrons
+         - Crisp blue hover & soft Aqua selection tint preserving semantic colors
          ========================================================= -->
 
     <Style x:Key="EnterpriseDataGridStyle" TargetType="DataGrid">
@@ -17,7 +16,7 @@
         <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="RowBackground" Value="#FFFFFF" />
-        <Setter Property="AlternatingRowBackground" Value="#F9FBFB" />
+        <Setter Property="AlternatingRowBackground" Value="#F9F9FB" />
         <Setter Property="AlternationCount" Value="2" />
         <Setter Property="GridLinesVisibility" Value="Horizontal" />
         <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource BorderSubtleBrush}" />
@@ -30,18 +29,25 @@
         <Setter Property="CanUserReorderColumns" Value="True" />
         <Setter Property="SelectionMode" Value="Single" />
         <Setter Property="SelectionUnit" Value="FullRow" />
-        <Setter Property="RowHeight" Value="44" />
-        <Setter Property="ColumnHeaderHeight" Value="44" />
+        <Setter Property="RowHeight" Value="43" />
+        <Setter Property="ColumnHeaderHeight" Value="40" />
+        <Setter Property="MinColumnWidth" Value="52" />
         <Setter Property="EnableRowVirtualization" Value="True" />
-        <Setter Property="EnableColumnVirtualization" Value="True" />
+        <Setter Property="EnableColumnVirtualization" Value="False" />
         <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
-        <Setter Property="FrozenColumnCount" Value="1" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="FrozenColumnCount" Value="0" />
     </Style>
 
     <Style x:Key="ColumnHeaderGripperStyle" TargetType="Thumb">
-        <Setter Property="Width" Value="6" />
+        <Setter Property="Width" Value="8" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Cursor" Value="SizeWE" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="Panel.ZIndex" Value="10" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
@@ -53,13 +59,13 @@
 
     <Style TargetType="DataGridColumnHeader">
         <Setter Property="FontFamily" Value="{StaticResource PrimaryPersianFont}" />
-        <Setter Property="FontSize" Value="12" />
-        <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-        <Setter Property="Background" Value="{StaticResource SurfaceContainerHighBrush}" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource SidebarMutedBrush}" />
+        <Setter Property="Background" Value="{StaticResource SurfaceContainerLowBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
-        <Setter Property="BorderThickness" Value="0,0,0,1.5" />
-        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="12,7" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Cursor" Value="Hand" />
@@ -71,7 +77,8 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                Padding="{TemplateBinding Padding}">
+                                Padding="{TemplateBinding Padding}"
+                                ClipToBounds="True">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -87,16 +94,17 @@
                                       Width="9"
                                       Height="6"
                                       Stretch="Uniform"
-                                      Margin="6,0,0,0"
+                                      Margin="6,0,2,0"
                                       VerticalAlignment="Center"
                                       Visibility="Collapsed"
                                       Fill="{StaticResource BrandPrimaryBrush}" />
                             </Grid>
                         </Border>
 
-                        <!-- Subtle vertical divider only on header trailing edge -->
-                        <Border Width="1"
-                                Height="18"
+                        <!-- Subtle vertical divider on header trailing edge; highlights on resize hover -->
+                        <Border x:Name="ResizeDivider"
+                                Width="1"
+                                Height="16"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center"
                                 Background="{StaticResource BorderSubtleBrush}"
@@ -111,8 +119,18 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="HeaderBorder" Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
+                            <Setter TargetName="HeaderBorder" Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
                             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                        </Trigger>
+                        <Trigger SourceName="PART_RightHeaderGripper" Property="IsMouseOver" Value="True">
+                            <Setter TargetName="ResizeDivider" Property="Background" Value="{StaticResource BrandPrimaryBrush}" />
+                            <Setter TargetName="ResizeDivider" Property="Width" Value="2" />
+                            <Setter TargetName="ResizeDivider" Property="Height" Value="24" />
+                        </Trigger>
+                        <Trigger SourceName="PART_RightHeaderGripper" Property="IsDragging" Value="True">
+                            <Setter TargetName="ResizeDivider" Property="Background" Value="{StaticResource BrandPrimaryBrush}" />
+                            <Setter TargetName="ResizeDivider" Property="Width" Value="2" />
+                            <Setter TargetName="ResizeDivider" Property="Height" Value="30" />
                         </Trigger>
                         <Trigger Property="SortDirection" Value="Ascending">
                             <Setter TargetName="SortArrow" Property="Visibility" Value="Visible" />
@@ -135,10 +153,10 @@
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="#EBF7F5" />
+                <Setter Property="Background" Value="#F0F6FF" />
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Background" Value="#D3F3EE" />
+                <Setter Property="Background" Value="#D6E9FF" />
                 <Setter Property="Foreground" Value="{StaticResource OnPrimaryContainerBrush}" />
             </Trigger>
         </Style.Triggers>
@@ -154,6 +172,7 @@
                 <ControlTemplate TargetType="DataGridCell">
                     <Border Padding="{TemplateBinding Padding}"
                             Background="{TemplateBinding Background}"
+                            ClipToBounds="True"
                             SnapsToDevicePixels="True">
                         <ContentPresenter VerticalAlignment="Center"
                                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />

@@ -5,7 +5,7 @@
     <Border Background="{StaticResource SurfaceContainerLowBrush}"
             BorderBrush="{StaticResource BorderSubtleBrush}"
             BorderThickness="1,0,1,1"
-            CornerRadius="0,0,12,12"
+            CornerRadius="0,0,14,14"
             Padding="16,10">
         <Grid>
             <Grid.ColumnDefinitions>

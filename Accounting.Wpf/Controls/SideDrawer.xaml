@@ -9,6 +9,7 @@
             Background="{StaticResource SurfaceCardBrush}"
             BorderBrush="{StaticResource BorderStrongBrush}"
             BorderThickness="1,0,0,0"
+            CornerRadius="14,0,0,14"
             Effect="{StaticResource DrawerShadow}"
             HorizontalAlignment="Right">
         <Grid>
@@ -17,11 +18,12 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- Drawer Header (Title on Right/Start, Close button on Left/End) -->
+            <!-- Drawer Header (Title on Right/Start, Circular iOS/macOS Close Button on Left/End) -->
             <Border Grid.Row="0"
                     Background="{StaticResource SurfaceContainerLowBrush}"
                     BorderBrush="{StaticResource BorderSubtleBrush}"
                     BorderThickness="0,0,0,1"
+                    CornerRadius="14,0,0,0"
                     Padding="20,15">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -41,13 +43,15 @@
                             Style="{StaticResource ToolbarGhostButtonStyle}"
                             Command="{Binding CloseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                             ToolTip="بستن پنل (کلید اسکیپ)"
-                            Padding="7"
+                            Width="28"
+                            Height="28"
+                            Padding="0"
                             Margin="10,0,0,0"
                             VerticalAlignment="Center">
                         <Path Data="{StaticResource IconClose}"
                               FlowDirection="LeftToRight"
-                              Width="13"
-                              Height="13"
+                              Width="11"
+                              Height="11"
                               Stretch="Uniform"
                               Fill="{StaticResource TextSecondaryBrush}" />
                     </Button>

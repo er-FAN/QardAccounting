@@ -15,6 +15,24 @@ public sealed record ScheduledTaskProgress(
     decimal SettledAmount,
     decimal RemainingAmount);
 
+public sealed record MembershipFeeBatchRequest(
+    IReadOnlyCollection<Guid> TargetPartyIds,
+    string Title,
+    MembershipFeeType FeeType,
+    decimal Amount,
+    DateTime DueDateUtc,
+    int? PeriodYear = null,
+    int? PeriodMonth = null,
+    string? PeriodTitle = null,
+    string? Notes = null,
+    bool SkipDuplicatePeriod = true,
+    TaskCreationSource CreationSource = TaskCreationSource.UpfrontBatch);
+
+public sealed record MembershipFeeBatchResult(
+    int CreatedCount,
+    int SkippedCount,
+    IReadOnlyList<ScheduledTask> CreatedTasks);
+
 /// <summary>
 /// Application service managing hierarchical and standalone <see cref="ScheduledTask"/>s:
 /// loans (<see cref="ScheduledTaskType.LoanParent"/>), installments (<see cref="ScheduledTaskType.LoanInstallment"/>),
@@ -43,6 +61,10 @@ public interface IScheduledTaskService
 
     Task<ScheduledTask> CreateTaskAsync(
         ScheduledTask task,
+        CancellationToken cancellationToken = default);
+
+    Task<MembershipFeeBatchResult> CreateMembershipFeesBatchAsync(
+        MembershipFeeBatchRequest request,
         CancellationToken cancellationToken = default);
 
     Task<ScheduledTask> UpdateTaskAsync(
@@ -333,6 +355,151 @@ public class ScheduledTaskService : IScheduledTaskService
 
         await dbTransaction.CommitAsync(cancellationToken);
         return task;
+    }
+
+    public async Task<MembershipFeeBatchResult> CreateMembershipFeesBatchAsync(
+        MembershipFeeBatchRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var targetIds = (request.TargetPartyIds ?? Array.Empty<Guid>())
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .ToList();
+
+        if (targetIds.Count == 0)
+            throw new ArgumentException("حداقل یک عضو باید برای تعریف حق عضویت انتخاب شود.", nameof(request));
+
+        if (string.IsNullOrWhiteSpace(request.Title))
+            throw new ArgumentException("عنوان حق عضویت الزامی است.", nameof(request));
+
+        if (!Enum.IsDefined(request.FeeType))
+            throw new ArgumentException("نوع حق عضویت نامعتبر است.", nameof(request));
+
+        if (!Enum.IsDefined(request.CreationSource))
+            throw new ArgumentException("منبع ایجاد حق عضویت نامعتبر است.", nameof(request));
+
+        if (request.Amount <= 0m)
+            throw new ArgumentException("مبلغ حق عضویت باید بزرگ‌تر از صفر باشد.", nameof(request));
+
+        if (request.PeriodYear is <= 0)
+            throw new ArgumentException("سال دوره حق عضویت نامعتبر است.", nameof(request));
+
+        if (request.PeriodMonth is < 1 or > 12)
+            throw new ArgumentException("ماه دوره حق عضویت باید بین ۱ تا ۱۲ باشد.", nameof(request));
+
+        var normalizedTitle = request.Title.Trim();
+        var normalizedPeriodTitle = Clean(request.PeriodTitle);
+        var normalizedNotes = Clean(request.Notes);
+        var normalizedDueUtc = EnsureUtc(request.DueDateUtc);
+
+        await using var dbTransaction = await _unitOfWork.BeginTransactionAsync(cancellationToken: cancellationToken);
+
+        var parties = await _unitOfWork.AccountParties.Query()
+            .Where(p => targetIds.Contains(p.Id))
+            .Select(p => new { p.Id, p.IsActive })
+            .ToListAsync(cancellationToken);
+
+        if (parties.Count != targetIds.Count)
+            throw new KeyNotFoundException("برخی از اعضای انتخاب‌شده در سیستم یافت نشدند.");
+
+        if (parties.Any(p => !p.IsActive))
+            throw new InvalidOperationException("در میان اعضای انتخاب‌شده عضو غیرفعال وجود دارد؛ فقط اعضای فعال مشمول تعریف حق عضویت هستند.");
+
+        var skipIds = new HashSet<Guid>();
+        if (request.SkipDuplicatePeriod)
+        {
+            var existingQuery = _unitOfWork.MembershipFees.Query()
+                .AsNoTracking()
+                .Include(f => f.ScheduledTask)
+                .Where(f => targetIds.Contains(f.MemberPartyId)
+                            && f.FeeType == request.FeeType
+                            && f.ScheduledTask.Status != TaskExecutionStatus.Cancelled);
+
+            if (request.PeriodYear.HasValue && request.PeriodMonth.HasValue)
+            {
+                existingQuery = existingQuery.Where(f =>
+                    f.PeriodYear == request.PeriodYear.Value
+                    && f.PeriodMonth == request.PeriodMonth.Value);
+            }
+            else if (request.PeriodYear.HasValue)
+            {
+                existingQuery = existingQuery.Where(f =>
+                    f.PeriodYear == request.PeriodYear.Value
+                    && f.PeriodMonth == null);
+            }
+            else if (normalizedPeriodTitle is not null)
+            {
+                existingQuery = existingQuery.Where(f => f.PeriodTitle == normalizedPeriodTitle);
+            }
+            else
+            {
+                var dayStart = normalizedDueUtc.Date;
+                var dayEnd = dayStart.AddDays(1);
+                existingQuery = existingQuery.Where(f =>
+                    f.ScheduledTask.Title == normalizedTitle
+                    && f.DueDateUtc >= dayStart
+                    && f.DueDateUtc < dayEnd);
+            }
+
+            var existingPartyIds = await existingQuery
+                .Select(f => f.MemberPartyId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            foreach (var id in existingPartyIds)
+                skipIds.Add(id);
+        }
+
+        var createdTasks = new List<ScheduledTask>(targetIds.Count);
+        var createdFees = new List<MembershipFee>(targetIds.Count);
+
+        foreach (var partyId in targetIds)
+        {
+            if (skipIds.Contains(partyId))
+                continue;
+
+            var task = new ScheduledTask
+            {
+                Title = normalizedTitle,
+                TaskType = ScheduledTaskType.MembershipFee,
+                CreationSource = request.CreationSource,
+                ParentTaskId = null,
+                AssigneePartyId = partyId,
+                ScheduledAtUtc = normalizedDueUtc,
+                ExpectedAmount = request.Amount,
+                Status = TaskExecutionStatus.Pending,
+                Notes = normalizedNotes
+            };
+
+            var fee = new MembershipFee
+            {
+                ScheduledTaskId = task.Id,
+                MemberPartyId = partyId,
+                FeeType = request.FeeType,
+                PeriodYear = request.PeriodYear,
+                PeriodMonth = request.PeriodMonth,
+                PeriodTitle = normalizedPeriodTitle,
+                Amount = request.Amount,
+                DueDateUtc = normalizedDueUtc,
+                Notes = normalizedNotes
+            };
+
+            task.MembershipFeeDetail = fee;
+            createdTasks.Add(task);
+            createdFees.Add(fee);
+        }
+
+        if (createdTasks.Count > 0)
+        {
+            await _unitOfWork.ScheduledTasks.AddRangeAsync(createdTasks, cancellationToken);
+            await _unitOfWork.MembershipFees.AddRangeAsync(createdFees, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+
+        await dbTransaction.CommitAsync(cancellationToken);
+        return new MembershipFeeBatchResult(createdTasks.Count, skipIds.Count, createdTasks);
     }
 
     public async Task<ScheduledTask> UpdateTaskAsync(

@@ -129,7 +129,7 @@ public sealed class AccountingDocumentsViewModel : ObservableObject, INavigableV
     private LoanOrInstallmentDto? _newTxScheduledTask;
     private string _newTxAmountText = string.Empty;
     private string _newTxAllocationAmountText = string.Empty;
-    private string _newTxDatePersian = PersianDateHelper.ToPersianDate(DateTime.Now);
+    private string _newTxDatePersian = PersianDateHelper.ToPersianDate(DateTime.Now, includeTime: true);
     private PaymentMethodDisplay _newTxPaymentMethod = PaymentMethodDisplay.CardToCard;
     private string _newTxTrackingCode = string.Empty;
     private string _newTxDescription = string.Empty;
@@ -567,7 +567,7 @@ public sealed class AccountingDocumentsViewModel : ObservableObject, INavigableV
 
         NewTxAmountText = string.Empty;
         NewTxAllocationAmountText = string.Empty;
-        NewTxDatePersian = PersianDateHelper.ToPersianDate(DateTime.Now);
+        NewTxDatePersian = PersianDateHelper.ToPersianDate(DateTime.Now, includeTime: true);
         QuickPartyMembershipDatePersian = PersianDateHelper.ToPersianDate(DateTime.Now);
         NewTxScheduledTask = null;
         NewTxTrackingCode = string.Empty;
@@ -795,15 +795,17 @@ public sealed class AccountingDocumentsViewModel : ObservableObject, INavigableV
             return;
         }
 
-        if (!PersianDateHelper.TryParseFlexibleDateToUtc(NewTxDatePersian, endOfDay: false, out var occurredStartUtc))
+        if (!PersianDateHelper.TryParseFlexibleDateTimeToUtc(NewTxDatePersian, out var hasExplicitTime, out var occurredStartUtc))
         {
-            _notification.ShowWarning("تاریخ سند معتبر نیست (مثال: 1405/09/26).");
+            _notification.ShowWarning("تاریخ و ساعت سند معتبر نیست (مثال: 1405/09/26 14:30).");
             return;
         }
         var localDate = occurredStartUtc.ToLocalTime().Date;
-        var occurredUtc = localDate == DateTime.Now.Date
-            ? DateTime.UtcNow
-            : DateTime.SpecifyKind(localDate.AddHours(12), DateTimeKind.Local).ToUniversalTime();
+        var occurredUtc = hasExplicitTime
+            ? occurredStartUtc
+            : localDate == DateTime.Now.Date
+                ? DateTime.UtcNow
+                : DateTime.SpecifyKind(localDate.AddHours(12), DateTimeKind.Local).ToUniversalTime();
 
         var fund = await _fundContext.GetOrCreateFundPartyAsync();
 
