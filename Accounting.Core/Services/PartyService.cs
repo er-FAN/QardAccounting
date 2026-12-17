@@ -20,6 +20,7 @@ public interface IPartyService
     /// </summary>
     Task<AccountParty> CreateIndividualAsync(
         IndividualProfile profile,
+        DateTime? membershipDateUtc = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -28,6 +29,7 @@ public interface IPartyService
     /// </summary>
     Task<AccountParty> CreateOrganizationAsync(
         OrganizationProfile profile,
+        DateTime? membershipDateUtc = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -37,6 +39,7 @@ public interface IPartyService
     Task<AccountParty> UpdateIndividualAsync(
         Guid partyId,
         IndividualProfile profile,
+        DateTime? membershipDateUtc = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -46,6 +49,7 @@ public interface IPartyService
     Task<AccountParty> UpdateOrganizationAsync(
         Guid partyId,
         OrganizationProfile profile,
+        DateTime? membershipDateUtc = null,
         CancellationToken cancellationToken = default);
 
     Task<AccountParty?> GetByIdAsync(Guid partyId, CancellationToken cancellationToken = default);
@@ -74,6 +78,7 @@ public class PartyService : IPartyService
 
     public async Task<AccountParty> CreateIndividualAsync(
         IndividualProfile profile,
+        DateTime? membershipDateUtc = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(profile);
@@ -88,6 +93,7 @@ public class PartyService : IPartyService
         {
             PartyType = PartyType.Individual,
             IsActive = true,
+            MembershipDateUtc = membershipDateUtc ?? DateTime.UtcNow,
             Individual = profile,
             IndividualId = profile.Id
         };
@@ -102,6 +108,7 @@ public class PartyService : IPartyService
 
     public async Task<AccountParty> CreateOrganizationAsync(
         OrganizationProfile profile,
+        DateTime? membershipDateUtc = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(profile);
@@ -114,6 +121,7 @@ public class PartyService : IPartyService
         {
             PartyType = PartyType.Organization,
             IsActive = true,
+            MembershipDateUtc = membershipDateUtc ?? DateTime.UtcNow,
             Organization = profile,
             OrganizationId = profile.Id
         };
@@ -133,6 +141,7 @@ public class PartyService : IPartyService
     public async Task<AccountParty> UpdateIndividualAsync(
         Guid partyId,
         IndividualProfile profile,
+        DateTime? membershipDateUtc = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(profile);
@@ -154,11 +163,18 @@ public class PartyService : IPartyService
 
         stored.FirstName = profile.FirstName;
         stored.LastName = profile.LastName;
+        stored.FatherName = profile.FatherName;
         stored.NationalId = profile.NationalId;
         stored.PhoneNumber = profile.PhoneNumber;
         stored.Email = profile.Email;
         stored.Address = profile.Address;
         stored.ExternalBankCardOrIban = profile.ExternalBankCardOrIban;
+
+        if (membershipDateUtc.HasValue)
+        {
+            party.MembershipDateUtc = membershipDateUtc.Value;
+            _unitOfWork.AccountParties.Update(party);
+        }
 
         _unitOfWork.IndividualProfiles.Update(stored);
 
@@ -171,6 +187,7 @@ public class PartyService : IPartyService
     public async Task<AccountParty> UpdateOrganizationAsync(
         Guid partyId,
         OrganizationProfile profile,
+        DateTime? membershipDateUtc = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(profile);
@@ -197,6 +214,12 @@ public class PartyService : IPartyService
         stored.Email = profile.Email;
         stored.Address = profile.Address;
         stored.ExternalBankCardOrIban = profile.ExternalBankCardOrIban;
+
+        if (membershipDateUtc.HasValue)
+        {
+            party.MembershipDateUtc = membershipDateUtc.Value;
+            _unitOfWork.AccountParties.Update(party);
+        }
 
         _unitOfWork.OrganizationProfiles.Update(stored);
 
@@ -243,6 +266,7 @@ public class PartyService : IPartyService
             q = q.Where(p =>
                 (p.Individual != null &&
                     ((p.Individual.FirstName + " " + p.Individual.LastName).Contains(term) ||
+                     (p.Individual.FatherName != null && p.Individual.FatherName.Contains(term)) ||
                      (p.Individual.NationalId != null && p.Individual.NationalId.Contains(digitTerm)) ||
                      (p.Individual.PhoneNumber != null && p.Individual.PhoneNumber.Contains(digitTerm)))) ||
                 (p.Organization != null &&
@@ -296,6 +320,7 @@ public class PartyService : IPartyService
 
         profile.FirstName = profile.FirstName.Trim();
         profile.LastName = profile.LastName.Trim();
+        profile.FatherName = Clean(profile.FatherName);
         profile.NationalId = NormalizeIdentifier(profile.NationalId);
         profile.PhoneNumber = NormalizeDigits(Clean(profile.PhoneNumber));
         profile.Email = Clean(profile.Email);

@@ -1,0 +1,55 @@
+<UserControl x:Class="Accounting.Wpf.Controls.SideDrawer"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft"
+             Visibility="{Binding IsOpen, RelativeSource={RelativeSource Self}, Converter={StaticResource BoolToVis}}">
+    <!-- Non-modal docked Side Drawer on the left side of the RTL workspace,
+         allowing the accountant to keep viewing adjacent DataGrid rows while editing/inspecting -->
+    <Border Width="{Binding DrawerWidth, RelativeSource={RelativeSource AncestorType=UserControl}}"
+            Background="{StaticResource SurfaceCardBrush}"
+            BorderBrush="{StaticResource BorderStrongBrush}"
+            BorderThickness="0,0,1,0"
+            Effect="{StaticResource DrawerShadow}"
+            HorizontalAlignment="Left">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Drawer Header -->
+            <Border Grid.Row="0"
+                    Background="{StaticResource SurfaceSubtleBrush}"
+                    BorderBrush="{StaticResource BorderSubtleBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="18,14">
+                <DockPanel>
+                    <Button DockPanel.Dock="Left"
+                            Style="{StaticResource ToolbarGhostButtonStyle}"
+                            Command="{Binding CloseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            ToolTip="بستن پنل (Esc)"
+                            Padding="6">
+                        <Path Data="{StaticResource IconClose}"
+                              Width="14" Height="14" Stretch="Uniform"
+                              Fill="{StaticResource TextSecondaryBrush}" />
+                    </Button>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                   Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Text="{Binding Subtitle, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                   Style="{StaticResource MutedCaptionStyle}"
+                                   Margin="0,2,0,0"
+                                   Visibility="{Binding Subtitle, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource NullToVis}}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Drawer Body -->
+            <ScrollViewer Grid.Row="1"
+                          VerticalScrollBarVisibility="Auto"
+                          Padding="18,16">
+                <ContentPresenter Content="{Binding DrawerContent, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</UserControl>

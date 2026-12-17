@@ -204,3 +204,29 @@ public enum TaskCreationSource
     /// </summary>
     AutoOverpaymentRule = 4
 }
+
+/// <summary>
+/// Categorizes periodic or special membership fee obligations.
+/// </summary>
+public enum MembershipFeeType
+{
+    /// <summary>
+    /// Monthly recurring membership fee (حق عضویت ماهانه).
+    /// </summary>
+    Monthly = 1,
+
+    /// <summary>
+    /// Annual membership fee (حق عضویت سالانه).
+    /// </summary>
+    Annual = 2,
+
+    /// <summary>
+    /// Initial registration or entry fee (حق ثبت‌نام / ورود).
+    /// </summary>
+    Registration = 3,
+
+    /// <summary>
+    /// Special or capital-increase contribution (مشارکت ویژه / افزایش سرمایه).
+    /// </summary>
+    SpecialContribution = 4
+}

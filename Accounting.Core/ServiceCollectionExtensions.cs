@@ -27,6 +27,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IVirtualTransactionService, VirtualTransactionService>();
         services.AddScoped<ITransactionService, TransactionService>();
         services.AddScoped<IScheduledTaskService, ScheduledTaskService>();
+        services.AddScoped<IAccountingQueryService, AccountingQueryService>();
 
         return services;
     }

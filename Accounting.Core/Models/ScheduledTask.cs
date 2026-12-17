@@ -93,4 +93,19 @@ public class ScheduledTask
     /// Ledger movements settling or linked to this task (supports partial payments across multiple transactions).
     /// </summary>
     public ICollection<VirtualTransaction> VirtualTransactions { get; set; } = new List<VirtualTransaction>();
+
+    /// <summary>
+    /// Specialized 1-to-0..1 detail record when <see cref="TaskType"/> is <see cref="ScheduledTaskType.LoanParent"/>.
+    /// </summary>
+    public Loan? LoanDetail { get; set; }
+
+    /// <summary>
+    /// Specialized 1-to-0..1 detail record when <see cref="TaskType"/> is <see cref="ScheduledTaskType.LoanInstallment"/>.
+    /// </summary>
+    public LoanInstallment? InstallmentDetail { get; set; }
+
+    /// <summary>
+    /// Specialized 1-to-0..1 detail record when <see cref="TaskType"/> is <see cref="ScheduledTaskType.MembershipFee"/>.
+    /// </summary>
+    public MembershipFee? MembershipFeeDetail { get; set; }
 }

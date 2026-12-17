@@ -40,6 +40,9 @@ public class AccountParty
     public bool IsActive { get; set; } = true;
 
     [Required]
+    public DateTime MembershipDateUtc { get; set; } = DateTime.UtcNow;
+
+    [Required]
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
     /// <summary>
@@ -63,6 +66,18 @@ public class AccountParty
     /// Scheduled tasks assigned to or owed by this party.
     /// </summary>
     public ICollection<ScheduledTask> AssignedTasks { get; set; } = new List<ScheduledTask>();
+
+    /// <summary>
+    /// Loans borrowed by this party.
+    /// </summary>
+    [InverseProperty(nameof(Loan.BorrowerParty))]
+    public ICollection<Loan> Loans { get; set; } = new List<Loan>();
+
+    /// <summary>
+    /// Membership fee obligations belonging to this party.
+    /// </summary>
+    [InverseProperty(nameof(MembershipFee.MemberParty))]
+    public ICollection<MembershipFee> MembershipFees { get; set; } = new List<MembershipFee>();
 }
 
 /// <summary>
@@ -81,6 +96,9 @@ public class IndividualProfile
     [Required]
     [MaxLength(100)]
     public string LastName { get; set; } = string.Empty;
+
+    [MaxLength(100)]
+    public string? FatherName { get; set; }
 
     [MaxLength(32)]
     public string? NationalId { get; set; }

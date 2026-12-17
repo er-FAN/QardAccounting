@@ -23,8 +23,9 @@ public sealed record ScheduledTaskProgress(
 public interface IScheduledTaskService
 {
     /// <summary>
-    /// Atomically creates a parent loan task and <paramref name="installmentCount"/> child installment tasks
-    /// whose expected amounts sum exactly to <paramref name="principalAmount"/>.
+    /// Atomically creates a parent loan (both <see cref="ScheduledTask"/> and <see cref="Loan"/>)
+    /// and <paramref name="installmentCount"/> child installments (<see cref="ScheduledTask"/> and <see cref="LoanInstallment"/>)
+    /// whose scheduled amounts sum exactly to principal plus admin fee.
     /// </summary>
     Task<ScheduledTask> CreateLoanWithInstallmentsAsync(
         Guid borrowerPartyId,
@@ -35,6 +36,9 @@ public interface IScheduledTaskService
         int intervalDays = 30,
         string? notes = null,
         bool usePersianMonthlySchedule = false,
+        decimal adminFeePercent = 0m,
+        string? guarantorName = null,
+        string? collateralDescription = null,
         CancellationToken cancellationToken = default);
 
     Task<ScheduledTask> CreateTaskAsync(
@@ -94,9 +98,12 @@ public class ScheduledTaskService : IScheduledTaskService
         int intervalDays = 30,
         string? notes = null,
         bool usePersianMonthlySchedule = false,
+        decimal adminFeePercent = 0m,
+        string? guarantorName = null,
+        string? collateralDescription = null,
         CancellationToken cancellationToken = default)
     {
-        var (parentLoan, installments) = BuildLoanEntities(
+        var (parentLoan, loanDetail, installments, installmentDetails) = BuildLoanGraph(
             borrowerPartyId,
             loanTitle,
             principalAmount,
@@ -104,21 +111,30 @@ public class ScheduledTaskService : IScheduledTaskService
             firstInstallmentDueUtc,
             intervalDays,
             notes,
-            usePersianMonthlySchedule);
+            usePersianMonthlySchedule,
+            adminFeePercent,
+            guarantorName,
+            collateralDescription);
 
         await using var dbTransaction = await _unitOfWork.BeginTransactionAsync(cancellationToken: cancellationToken);
 
         await EnsureActivePartyAsync(_unitOfWork, borrowerPartyId, cancellationToken);
 
         await _unitOfWork.ScheduledTasks.AddAsync(parentLoan, cancellationToken);
+        await _unitOfWork.Loans.AddAsync(loanDetail, cancellationToken);
         await _unitOfWork.ScheduledTasks.AddRangeAsync(installments, cancellationToken);
+        await _unitOfWork.LoanInstallments.AddRangeAsync(installmentDetails, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         await dbTransaction.CommitAsync(cancellationToken);
 
         return parentLoan;
     }
 
-    internal static (ScheduledTask ParentLoan, List<ScheduledTask> Installments) BuildLoanEntities(
+    internal static (
+        ScheduledTask ParentLoan,
+        Loan LoanDetail,
+        List<ScheduledTask> Installments,
+        List<LoanInstallment> InstallmentDetails) BuildLoanGraph(
         Guid borrowerPartyId,
         string loanTitle,
         decimal principalAmount,
@@ -126,13 +142,19 @@ public class ScheduledTaskService : IScheduledTaskService
         DateTime firstInstallmentDueUtc,
         int intervalDays = 30,
         string? notes = null,
-        bool usePersianMonthlySchedule = false)
+        bool usePersianMonthlySchedule = false,
+        decimal adminFeePercent = 0m,
+        string? guarantorName = null,
+        string? collateralDescription = null)
     {
         if (string.IsNullOrWhiteSpace(loanTitle))
             throw new ArgumentException("عنوان وام الزامی است.", nameof(loanTitle));
 
         if (principalAmount <= 0m)
             throw new ArgumentException("مبلغ اصل وام باید بزرگ‌تر از صفر باشد.", nameof(principalAmount));
+
+        if (adminFeePercent is < 0m or > 100m)
+            throw new ArgumentException("درصد کارمزد باید بین ۰ تا ۱۰۰ باشد.", nameof(adminFeePercent));
 
         if (installmentCount is < 1 or > 360)
             throw new ArgumentException("تعداد اقساط باید بین ۱ تا ۳۶۰ باشد.", nameof(installmentCount));
@@ -142,6 +164,8 @@ public class ScheduledTaskService : IScheduledTaskService
 
         var normalizedTitle = loanTitle.Trim();
         var normalizedNotes = Clean(notes);
+        var normalizedGuarantor = Clean(guarantorName);
+        var normalizedCollateral = Clean(collateralDescription);
         var baseDueUtc = EnsureUtc(firstInstallmentDueUtc);
         var isUtcNoonSentinel = baseDueUtc.Hour == 12
             && baseDueUtc.Minute == 0
@@ -149,6 +173,11 @@ public class ScheduledTaskService : IScheduledTaskService
             && baseDueUtc.Millisecond == 0;
         var persianCalendar = usePersianMonthlySchedule ? new PersianCalendar() : null;
         var baseLocal = usePersianMonthlySchedule && !isUtcNoonSentinel ? baseDueUtc.ToLocalTime() : default;
+
+        var adminFeeAmount = adminFeePercent > 0m
+            ? Math.Round(principalAmount * adminFeePercent / 100m, 0, MidpointRounding.AwayFromZero)
+            : 0m;
+        var totalRepayable = principalAmount + adminFeeAmount;
 
         var parentLoan = new ScheduledTask
         {
@@ -158,20 +187,45 @@ public class ScheduledTaskService : IScheduledTaskService
             ParentTaskId = null,
             AssigneePartyId = borrowerPartyId,
             ScheduledAtUtc = baseDueUtc,
-            ExpectedAmount = principalAmount,
+            ExpectedAmount = totalRepayable,
             Status = TaskExecutionStatus.Pending,
             Notes = normalizedNotes
         };
 
-        var perInstallment = Math.Floor(principalAmount / installmentCount);
-        var remainder = principalAmount - (perInstallment * installmentCount);
+        var loanDetail = new Loan
+        {
+            ScheduledTaskId = parentLoan.Id,
+            BorrowerPartyId = borrowerPartyId,
+            LoanNumber = GenerateLoanNumber(parentLoan.Id),
+            Title = normalizedTitle,
+            PrincipalAmount = principalAmount,
+            AdminFeePercent = adminFeePercent,
+            AdminFeeAmount = adminFeeAmount,
+            TotalRepayableAmount = totalRepayable,
+            InstallmentCount = installmentCount,
+            IntervalDays = intervalDays,
+            UsePersianMonthlySchedule = usePersianMonthlySchedule,
+            FirstDueDateUtc = baseDueUtc,
+            GuarantorName = normalizedGuarantor,
+            CollateralDescription = normalizedCollateral,
+            Notes = normalizedNotes,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+        parentLoan.LoanDetail = loanDetail;
+
+        var perPrincipal = Math.Floor(principalAmount / installmentCount);
+        var remPrincipal = principalAmount - (perPrincipal * installmentCount);
+        var perFee = Math.Floor(adminFeeAmount / installmentCount);
+        var remFee = adminFeeAmount - (perFee * installmentCount);
+
         var installments = new List<ScheduledTask>(installmentCount);
+        var installmentDetails = new List<LoanInstallment>(installmentCount);
 
         for (var i = 1; i <= installmentCount; i++)
         {
-            var installmentAmount = i == installmentCount
-                ? perInstallment + remainder
-                : perInstallment;
+            var principalPortion = i == installmentCount ? perPrincipal + remPrincipal : perPrincipal;
+            var feePortion = i == installmentCount ? perFee + remFee : perFee;
+            var installmentAmount = principalPortion + feePortion;
 
             DateTime dueUtc;
             if (persianCalendar is not null)
@@ -198,11 +252,28 @@ public class ScheduledTaskService : IScheduledTaskService
                 Notes = normalizedNotes
             };
 
+            var detail = new LoanInstallment
+            {
+                ScheduledTaskId = child.Id,
+                LoanId = loanDetail.Id,
+                InstallmentNumber = i,
+                TotalInstallmentsCount = installmentCount,
+                ScheduledAmount = installmentAmount,
+                PrincipalPortion = principalPortion,
+                FeePortion = feePortion,
+                LatePenaltyAmount = 0m,
+                DueDateUtc = dueUtc,
+                Notes = normalizedNotes
+            };
+            child.InstallmentDetail = detail;
+
             installments.Add(child);
+            installmentDetails.Add(detail);
             parentLoan.ChildTasks.Add(child);
+            loanDetail.Installments.Add(detail);
         }
 
-        return (parentLoan, installments);
+        return (parentLoan, loanDetail, installments, installmentDetails);
     }
 
     public async Task<ScheduledTask> CreateTaskAsync(
@@ -227,6 +298,7 @@ public class ScheduledTaskService : IScheduledTaskService
 
         await EnsureActivePartyAsync(task.AssigneePartyId, cancellationToken);
 
+        Loan? parentLoanRecord = null;
         if (task.ParentTaskId.HasValue)
         {
             var parent = await _unitOfWork.ScheduledTasks.GetByIdAsync(task.ParentTaskId.Value, cancellationToken)
@@ -234,6 +306,12 @@ public class ScheduledTaskService : IScheduledTaskService
 
             if (parent.Status == TaskExecutionStatus.Cancelled)
                 throw new InvalidOperationException("امکان افزودن زیرمجموعه به وظیفه لغوشده وجود ندارد.");
+
+            if (task.TaskType == ScheduledTaskType.LoanInstallment)
+            {
+                parentLoanRecord = await _unitOfWork.Loans.Query()
+                    .FirstOrDefaultAsync(l => l.ScheduledTaskId == task.ParentTaskId.Value, cancellationToken);
+            }
         }
 
         if (task.Id == Guid.Empty)
@@ -244,6 +322,8 @@ public class ScheduledTaskService : IScheduledTaskService
         task.ScheduledAtUtc = EnsureUtc(task.ScheduledAtUtc);
         task.Status = TaskExecutionStatus.Pending;
         task.CompletedAtUtc = null;
+
+        await SynchronizeSpecializedExtensionOnCreateAsync(task, parentLoanRecord, cancellationToken);
 
         await _unitOfWork.ScheduledTasks.AddAsync(task, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -271,7 +351,11 @@ public class ScheduledTaskService : IScheduledTaskService
 
         await using var dbTransaction = await _unitOfWork.BeginTransactionAsync(cancellationToken: cancellationToken);
 
-        var stored = await _unitOfWork.ScheduledTasks.GetByIdAsync(taskId, cancellationToken)
+        var stored = await _unitOfWork.ScheduledTasks.Query()
+            .Include(t => t.LoanDetail)
+            .Include(t => t.InstallmentDetail)
+            .Include(t => t.MembershipFeeDetail)
+            .FirstOrDefaultAsync(t => t.Id == taskId, cancellationToken)
             ?? throw new KeyNotFoundException($"وظیفه با شناسه {taskId} یافت نشد.");
 
         if (stored.Status == TaskExecutionStatus.Cancelled)
@@ -304,6 +388,48 @@ public class ScheduledTaskService : IScheduledTaskService
         stored.ExpectedAmount = expectedAmount;
         stored.Notes = Clean(notes);
 
+        if (stored.LoanDetail is not null)
+        {
+            stored.LoanDetail.Title = stored.Title;
+            stored.LoanDetail.FirstDueDateUtc = normalizedDueUtc;
+            stored.LoanDetail.Notes = stored.Notes;
+            if (expectedAmount.HasValue)
+            {
+                stored.LoanDetail.TotalRepayableAmount = expectedAmount.Value;
+                if (stored.LoanDetail.AdminFeeAmount == 0m)
+                    stored.LoanDetail.PrincipalAmount = expectedAmount.Value;
+            }
+            _unitOfWork.Loans.Update(stored.LoanDetail);
+        }
+
+        if (stored.InstallmentDetail is not null)
+        {
+            stored.InstallmentDetail.DueDateUtc = normalizedDueUtc;
+            stored.InstallmentDetail.Notes = stored.Notes;
+            if (expectedAmount.HasValue)
+            {
+                stored.InstallmentDetail.ScheduledAmount = expectedAmount.Value;
+                if (stored.InstallmentDetail.FeePortion > expectedAmount.Value)
+                {
+                    stored.InstallmentDetail.FeePortion = 0m;
+                    stored.InstallmentDetail.PrincipalPortion = expectedAmount.Value;
+                }
+                else
+                {
+                    stored.InstallmentDetail.PrincipalPortion = expectedAmount.Value - stored.InstallmentDetail.FeePortion;
+                }
+            }
+            _unitOfWork.LoanInstallments.Update(stored.InstallmentDetail);
+        }
+
+        if (stored.MembershipFeeDetail is not null)
+        {
+            stored.MembershipFeeDetail.DueDateUtc = normalizedDueUtc;
+            stored.MembershipFeeDetail.Amount = expectedAmount ?? 0m;
+            stored.MembershipFeeDetail.Notes = stored.Notes;
+            _unitOfWork.MembershipFees.Update(stored.MembershipFeeDetail);
+        }
+
         _unitOfWork.ScheduledTasks.Update(stored);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         await _ledger.RefreshTaskStatusAsync(stored.Id, cancellationToken);
@@ -318,7 +444,10 @@ public class ScheduledTaskService : IScheduledTaskService
             .Include(t => t.AssigneeParty).ThenInclude(p => p.Individual)
             .Include(t => t.AssigneeParty).ThenInclude(p => p.Organization)
             .Include(t => t.ParentTask)
-            .Include(t => t.ChildTasks)
+            .Include(t => t.ChildTasks).ThenInclude(c => c.InstallmentDetail)
+            .Include(t => t.LoanDetail)
+            .Include(t => t.InstallmentDetail).ThenInclude(i => i!.Loan)
+            .Include(t => t.MembershipFeeDetail)
             .FirstOrDefaultAsync(t => t.Id == taskId, cancellationToken);
     }
 
@@ -366,6 +495,9 @@ public class ScheduledTaskService : IScheduledTaskService
             .Include(t => t.AssigneeParty).ThenInclude(p => p.Individual)
             .Include(t => t.AssigneeParty).ThenInclude(p => p.Organization)
             .Include(t => t.ParentTask)
+            .Include(t => t.LoanDetail)
+            .Include(t => t.InstallmentDetail)
+            .Include(t => t.MembershipFeeDetail)
             .AsQueryable();
 
         if (assigneePartyId.HasValue)
@@ -432,7 +564,10 @@ public class ScheduledTaskService : IScheduledTaskService
         await using var dbTransaction = await _unitOfWork.BeginTransactionAsync(cancellationToken: cancellationToken);
 
         var task = await _unitOfWork.ScheduledTasks.Query()
-            .Include(t => t.ChildTasks)
+            .Include(t => t.ChildTasks).ThenInclude(c => c.InstallmentDetail)
+            .Include(t => t.LoanDetail)
+            .Include(t => t.InstallmentDetail)
+            .Include(t => t.MembershipFeeDetail)
             .FirstOrDefaultAsync(t => t.Id == taskId, cancellationToken)
             ?? throw new KeyNotFoundException($"وظیفه با شناسه {taskId} یافت نشد.");
 
@@ -466,7 +601,15 @@ public class ScheduledTaskService : IScheduledTaskService
                 child.Status = TaskExecutionStatus.Cancelled;
                 child.CompletedAtUtc = null;
                 if (!string.IsNullOrWhiteSpace(reason))
+                {
                     child.Notes = Clean(reason);
+                    if (child.InstallmentDetail is not null)
+                    {
+                        child.InstallmentDetail.Notes = child.Notes;
+                        child.InstallmentDetail.PaidAtUtc = null;
+                        _unitOfWork.LoanInstallments.Update(child.InstallmentDetail);
+                    }
+                }
                 _unitOfWork.ScheduledTasks.Update(child);
             }
         }
@@ -475,6 +618,26 @@ public class ScheduledTaskService : IScheduledTaskService
         task.CompletedAtUtc = null;
         if (!string.IsNullOrWhiteSpace(reason))
             task.Notes = Clean(reason);
+
+        if (task.LoanDetail is not null)
+        {
+            task.LoanDetail.Notes = task.Notes;
+            _unitOfWork.Loans.Update(task.LoanDetail);
+        }
+
+        if (task.InstallmentDetail is not null)
+        {
+            task.InstallmentDetail.Notes = task.Notes;
+            task.InstallmentDetail.PaidAtUtc = null;
+            _unitOfWork.LoanInstallments.Update(task.InstallmentDetail);
+        }
+
+        if (task.MembershipFeeDetail is not null)
+        {
+            task.MembershipFeeDetail.Notes = task.Notes;
+            task.MembershipFeeDetail.PaidAtUtc = null;
+            _unitOfWork.MembershipFees.Update(task.MembershipFeeDetail);
+        }
 
         _unitOfWork.ScheduledTasks.Update(task);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -516,6 +679,121 @@ public class ScheduledTaskService : IScheduledTaskService
     {
         var localDate = EnsureUtc(referenceUtc ?? DateTime.UtcNow).ToLocalTime().Date;
         return DateTime.SpecifyKind(localDate, DateTimeKind.Local).ToUniversalTime();
+    }
+
+    private static string GenerateLoanNumber(Guid taskId) =>
+        $"LN-{DateTime.UtcNow:yyyyMMdd}-{taskId.ToString("N")[..6].ToUpperInvariant()}";
+
+    private async Task SynchronizeSpecializedExtensionOnCreateAsync(
+        ScheduledTask task,
+        Loan? parentLoanRecord,
+        CancellationToken cancellationToken)
+    {
+        switch (task.TaskType)
+        {
+            case ScheduledTaskType.LoanParent:
+                if (task.LoanDetail is null)
+                {
+                    var amount = task.ExpectedAmount ?? 0m;
+                    task.LoanDetail = new Loan
+                    {
+                        ScheduledTaskId = task.Id,
+                        BorrowerPartyId = task.AssigneePartyId,
+                        LoanNumber = GenerateLoanNumber(task.Id),
+                        Title = task.Title,
+                        PrincipalAmount = amount,
+                        AdminFeePercent = 0m,
+                        AdminFeeAmount = 0m,
+                        TotalRepayableAmount = amount,
+                        InstallmentCount = 0,
+                        IntervalDays = 30,
+                        UsePersianMonthlySchedule = true,
+                        FirstDueDateUtc = task.ScheduledAtUtc,
+                        Notes = task.Notes,
+                        CreatedAtUtc = DateTime.UtcNow
+                    };
+                }
+                else
+                {
+                    task.LoanDetail.ScheduledTaskId = task.Id;
+                    task.LoanDetail.BorrowerPartyId = task.AssigneePartyId;
+                    if (string.IsNullOrWhiteSpace(task.LoanDetail.LoanNumber))
+                        task.LoanDetail.LoanNumber = GenerateLoanNumber(task.Id);
+                    task.LoanDetail.Title = task.Title;
+                    task.LoanDetail.FirstDueDateUtc = task.ScheduledAtUtc;
+                    task.LoanDetail.Notes = task.Notes;
+                }
+                break;
+
+            case ScheduledTaskType.LoanInstallment:
+                var nextNumber = 1;
+                var totalCount = 1;
+                if (parentLoanRecord is not null)
+                {
+                    var existingMax = await _unitOfWork.LoanInstallments.Query()
+                        .Where(i => i.LoanId == parentLoanRecord.Id)
+                        .Select(i => (int?)i.InstallmentNumber)
+                        .MaxAsync(cancellationToken) ?? 0;
+                    nextNumber = existingMax + 1;
+                    totalCount = Math.Max(parentLoanRecord.InstallmentCount + 1, nextNumber);
+                    parentLoanRecord.InstallmentCount = totalCount;
+                    _unitOfWork.Loans.Update(parentLoanRecord);
+                }
+
+                if (task.InstallmentDetail is null)
+                {
+                    var amount = task.ExpectedAmount ?? 0m;
+                    task.InstallmentDetail = new LoanInstallment
+                    {
+                        ScheduledTaskId = task.Id,
+                        LoanId = parentLoanRecord?.Id,
+                        InstallmentNumber = nextNumber,
+                        TotalInstallmentsCount = totalCount,
+                        ScheduledAmount = amount,
+                        PrincipalPortion = amount,
+                        FeePortion = 0m,
+                        LatePenaltyAmount = 0m,
+                        DueDateUtc = task.ScheduledAtUtc,
+                        Notes = task.Notes
+                    };
+                }
+                else
+                {
+                    task.InstallmentDetail.ScheduledTaskId = task.Id;
+                    task.InstallmentDetail.LoanId ??= parentLoanRecord?.Id;
+                    if (task.InstallmentDetail.InstallmentNumber <= 0)
+                        task.InstallmentDetail.InstallmentNumber = nextNumber;
+                    if (task.InstallmentDetail.TotalInstallmentsCount <= 0)
+                        task.InstallmentDetail.TotalInstallmentsCount = totalCount;
+                    task.InstallmentDetail.ScheduledAmount = task.ExpectedAmount ?? task.InstallmentDetail.ScheduledAmount;
+                    task.InstallmentDetail.DueDateUtc = task.ScheduledAtUtc;
+                    task.InstallmentDetail.Notes = task.Notes;
+                }
+                break;
+
+            case ScheduledTaskType.MembershipFee:
+                if (task.MembershipFeeDetail is null)
+                {
+                    task.MembershipFeeDetail = new MembershipFee
+                    {
+                        ScheduledTaskId = task.Id,
+                        MemberPartyId = task.AssigneePartyId,
+                        FeeType = MembershipFeeType.Monthly,
+                        Amount = task.ExpectedAmount ?? 0m,
+                        DueDateUtc = task.ScheduledAtUtc,
+                        Notes = task.Notes
+                    };
+                }
+                else
+                {
+                    task.MembershipFeeDetail.ScheduledTaskId = task.Id;
+                    task.MembershipFeeDetail.MemberPartyId = task.AssigneePartyId;
+                    task.MembershipFeeDetail.Amount = task.ExpectedAmount ?? task.MembershipFeeDetail.Amount;
+                    task.MembershipFeeDetail.DueDateUtc = task.ScheduledAtUtc;
+                    task.MembershipFeeDetail.Notes = task.Notes;
+                }
+                break;
+        }
     }
 
     private static DateTime EnsureUtc(DateTime value) => value.Kind switch

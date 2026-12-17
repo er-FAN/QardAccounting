@@ -38,7 +38,8 @@ public interface ITransactionService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Atomically creates a parent loan with its scheduled installments and disburses the principal
+    /// Atomically creates a parent loan (<see cref="ScheduledTask"/> + <see cref="Loan"/>) with its scheduled
+    /// installments (<see cref="ScheduledTask"/> + <see cref="LoanInstallment"/>) and disburses the principal
     /// from <paramref name="sourceRealAccountId"/> and <paramref name="sourceVirtualAccountId"/>
     /// inside a single database transaction.
     /// </summary>
@@ -56,6 +57,9 @@ public interface ITransactionService
         PaymentMethodDisplay paymentMethod = PaymentMethodDisplay.BankTransfer,
         string? trackingCode = null,
         string? notes = null,
+        decimal adminFeePercent = 0m,
+        string? guarantorName = null,
+        string? collateralDescription = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -226,9 +230,12 @@ public partial class TransactionService : ITransactionService
         PaymentMethodDisplay paymentMethod = PaymentMethodDisplay.BankTransfer,
         string? trackingCode = null,
         string? notes = null,
+        decimal adminFeePercent = 0m,
+        string? guarantorName = null,
+        string? collateralDescription = null,
         CancellationToken cancellationToken = default)
     {
-        var (parentLoan, installments) = ScheduledTaskService.BuildLoanEntities(
+        var (parentLoan, loanDetail, installments, installmentDetails) = ScheduledTaskService.BuildLoanGraph(
             borrowerPartyId,
             loanTitle,
             principalAmount,
@@ -236,7 +243,10 @@ public partial class TransactionService : ITransactionService
             firstInstallmentDueUtc,
             intervalDays,
             notes,
-            usePersianMonthlySchedule);
+            usePersianMonthlySchedule,
+            adminFeePercent,
+            guarantorName,
+            collateralDescription);
 
         var disbursement = new Transaction
         {
@@ -252,6 +262,10 @@ public partial class TransactionService : ITransactionService
         };
         Normalize(disbursement);
 
+        loanDetail.DisbursementTransactionId = disbursement.Id;
+        loanDetail.SourceVirtualAccountId = sourceVirtualAccountId;
+        loanDetail.DisbursedAtUtc = disbursement.OccurredAtUtc;
+
         await ExecuteInTransactionAsync(async () =>
         {
             await EnsurePartiesAsync(disbursement, cancellationToken);
@@ -260,6 +274,8 @@ public partial class TransactionService : ITransactionService
             await _unitOfWork.ScheduledTasks.AddAsync(parentLoan, cancellationToken);
             await _unitOfWork.ScheduledTasks.AddRangeAsync(installments, cancellationToken);
             await _unitOfWork.Transactions.AddAsync(disbursement, cancellationToken);
+            await _unitOfWork.Loans.AddAsync(loanDetail, cancellationToken);
+            await _unitOfWork.LoanInstallments.AddRangeAsync(installmentDetails, cancellationToken);
 
             await _ledger.PostAsync(
                 VirtualTransactionType.OutboundFromVirtual,

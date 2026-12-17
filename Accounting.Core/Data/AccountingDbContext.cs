@@ -21,6 +21,9 @@ public class AccountingDbContext : DbContext
     public DbSet<VirtualAccount> VirtualAccounts => Set<VirtualAccount>();
     public DbSet<Transaction> Transactions => Set<Transaction>();
     public DbSet<ScheduledTask> ScheduledTasks => Set<ScheduledTask>();
+    public DbSet<Loan> Loans => Set<Loan>();
+    public DbSet<LoanInstallment> LoanInstallments => Set<LoanInstallment>();
+    public DbSet<MembershipFee> MembershipFees => Set<MembershipFee>();
     public DbSet<VirtualTransaction> VirtualTransactions => Set<VirtualTransaction>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -205,6 +208,111 @@ public class AccountingDbContext : DbContext
             entity.HasIndex(vt => vt.DestinationVirtualAccountId);
             entity.HasIndex(vt => vt.RelatedTransactionId);
             entity.HasIndex(vt => vt.ScheduledTaskId);
+        });
+
+        // 6. Loan (1:0..1 extension of ScheduledTaskType.LoanParent)
+        modelBuilder.Entity<Loan>(entity =>
+        {
+            entity.Property(l => l.PrincipalAmount)
+                  .HasConversion<string>()
+                  .HasColumnType("TEXT");
+
+            entity.Property(l => l.AdminFeePercent)
+                  .HasConversion<string>()
+                  .HasColumnType("TEXT");
+
+            entity.Property(l => l.AdminFeeAmount)
+                  .HasConversion<string>()
+                  .HasColumnType("TEXT");
+
+            entity.Property(l => l.TotalRepayableAmount)
+                  .HasConversion<string>()
+                  .HasColumnType("TEXT");
+
+            entity.HasOne(l => l.ScheduledTask)
+                  .WithOne(t => t.LoanDetail)
+                  .HasForeignKey<Loan>(l => l.ScheduledTaskId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(l => l.BorrowerParty)
+                  .WithMany(p => p.Loans)
+                  .HasForeignKey(l => l.BorrowerPartyId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(l => l.DisbursementTransaction)
+                  .WithMany()
+                  .HasForeignKey(l => l.DisbursementTransactionId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(l => l.SourceVirtualAccount)
+                  .WithMany()
+                  .HasForeignKey(l => l.SourceVirtualAccountId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(l => l.ScheduledTaskId).IsUnique();
+            entity.HasIndex(l => l.LoanNumber).IsUnique();
+            entity.HasIndex(l => l.BorrowerPartyId);
+            entity.HasIndex(l => l.DisbursementTransactionId);
+            entity.HasIndex(l => l.SourceVirtualAccountId);
+        });
+
+        // 7. LoanInstallment (1:0..1 extension of ScheduledTaskType.LoanInstallment, 1:N child of Loan)
+        modelBuilder.Entity<LoanInstallment>(entity =>
+        {
+            entity.Property(i => i.ScheduledAmount)
+                  .HasConversion<string>()
+                  .HasColumnType("TEXT");
+
+            entity.Property(i => i.PrincipalPortion)
+                  .HasConversion<string>()
+                  .HasColumnType("TEXT");
+
+            entity.Property(i => i.FeePortion)
+                  .HasConversion<string>()
+                  .HasColumnType("TEXT");
+
+            entity.Property(i => i.LatePenaltyAmount)
+                  .HasConversion<string>()
+                  .HasColumnType("TEXT");
+
+            entity.HasOne(i => i.ScheduledTask)
+                  .WithOne(t => t.InstallmentDetail)
+                  .HasForeignKey<LoanInstallment>(i => i.ScheduledTaskId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(i => i.Loan)
+                  .WithMany(l => l.Installments)
+                  .HasForeignKey(i => i.LoanId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(i => i.ScheduledTaskId).IsUnique();
+            entity.HasIndex(i => new { i.LoanId, i.InstallmentNumber })
+                  .IsUnique()
+                  .HasFilter("[LoanId] IS NOT NULL");
+            entity.HasIndex(i => i.DueDateUtc);
+        });
+
+        // 8. MembershipFee (1:0..1 extension of ScheduledTaskType.MembershipFee)
+        modelBuilder.Entity<MembershipFee>(entity =>
+        {
+            entity.Property(m => m.Amount)
+                  .HasConversion<string>()
+                  .HasColumnType("TEXT");
+
+            entity.HasOne(m => m.ScheduledTask)
+                  .WithOne(t => t.MembershipFeeDetail)
+                  .HasForeignKey<MembershipFee>(m => m.ScheduledTaskId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(m => m.MemberParty)
+                  .WithMany(p => p.MembershipFees)
+                  .HasForeignKey(m => m.MemberPartyId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(m => m.ScheduledTaskId).IsUnique();
+            entity.HasIndex(m => m.MemberPartyId);
+            entity.HasIndex(m => new { m.MemberPartyId, m.PeriodYear, m.PeriodMonth });
+            entity.HasIndex(m => m.DueDateUtc);
         });
     }
 }

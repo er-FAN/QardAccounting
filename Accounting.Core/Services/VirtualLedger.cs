@@ -207,7 +207,10 @@ internal sealed class VirtualLedger
     /// </summary>
     public async Task RefreshTaskStatusAsync(Guid taskId, CancellationToken cancellationToken)
     {
-        var task = await _unitOfWork.ScheduledTasks.GetByIdAsync(taskId, cancellationToken);
+        var task = await _unitOfWork.ScheduledTasks.Query()
+            .Include(t => t.InstallmentDetail)
+            .Include(t => t.MembershipFeeDetail)
+            .FirstOrDefaultAsync(t => t.Id == taskId, cancellationToken);
         if (task is null || task.Status == TaskExecutionStatus.Cancelled)
             return;
 
@@ -239,6 +242,18 @@ internal sealed class VirtualLedger
                 task.Status = TaskExecutionStatus.Pending;
 
             task.CompletedAtUtc = null;
+        }
+
+        if (task.InstallmentDetail is not null)
+        {
+            task.InstallmentDetail.PaidAtUtc = task.Status == TaskExecutionStatus.Completed ? task.CompletedAtUtc : null;
+            _unitOfWork.LoanInstallments.Update(task.InstallmentDetail);
+        }
+
+        if (task.MembershipFeeDetail is not null)
+        {
+            task.MembershipFeeDetail.PaidAtUtc = task.Status == TaskExecutionStatus.Completed ? task.CompletedAtUtc : null;
+            _unitOfWork.MembershipFees.Update(task.MembershipFeeDetail);
         }
 
         _unitOfWork.ScheduledTasks.Update(task);

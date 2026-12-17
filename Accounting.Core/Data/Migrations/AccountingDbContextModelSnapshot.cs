@@ -15,7 +15,7 @@ partial class AccountingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212132602_InitialCreate";
+    public override string LastMigrationId => "20261217113000_AddLoanInstallmentAndMembershipFeeTables";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -36,6 +36,9 @@ partial class AccountingDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("IsActive")
                     .HasColumnType("INTEGER");
+
+                b.Property<DateTime>("MembershipDateUtc")
+                    .HasColumnType("TEXT");
 
                 b.Property<Guid?>("OrganizationId")
                     .HasColumnType("TEXT");
@@ -76,6 +79,10 @@ partial class AccountingDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(64)
                     .HasColumnType("TEXT");
 
+                b.Property<string>("FatherName")
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("FirstName")
                     .IsRequired()
                     .HasMaxLength(100)
@@ -101,6 +108,208 @@ partial class AccountingDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("[NationalId] IS NOT NULL");
 
                 b.ToTable("IndividualProfiles");
+            });
+
+        modelBuilder.Entity("Accounting.Core.Models.Loan", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("AdminFeeAmount")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("AdminFeePercent")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("BorrowerPartyId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("CollateralDescription")
+                    .HasMaxLength(300)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("DisbursedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("DisbursementTransactionId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("FirstDueDateUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("GuarantorName")
+                    .HasMaxLength(150)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("InstallmentCount")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("IntervalDays")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("LoanNumber")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("PrincipalAmount")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("ScheduledTaskId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("SourceVirtualAccountId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("TotalRepayableAmount")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("UsePersianMonthlySchedule")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BorrowerPartyId");
+
+                b.HasIndex("DisbursementTransactionId");
+
+                b.HasIndex("LoanNumber")
+                    .IsUnique();
+
+                b.HasIndex("ScheduledTaskId")
+                    .IsUnique();
+
+                b.HasIndex("SourceVirtualAccountId");
+
+                b.ToTable("Loans");
+            });
+
+        modelBuilder.Entity("Accounting.Core.Models.LoanInstallment", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("DueDateUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("FeePortion")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("InstallmentNumber")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("LatePenaltyAmount")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("LoanId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("PaidAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("PrincipalPortion")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ScheduledAmount")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("ScheduledTaskId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("TotalInstallmentsCount")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DueDateUtc");
+
+                b.HasIndex("ScheduledTaskId")
+                    .IsUnique();
+
+                b.HasIndex("LoanId", "InstallmentNumber")
+                    .IsUnique()
+                    .HasFilter("[LoanId] IS NOT NULL");
+
+                b.ToTable("LoanInstallments");
+            });
+
+        modelBuilder.Entity("Accounting.Core.Models.MembershipFee", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Amount")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("DueDateUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("FeeType")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("MemberPartyId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("PaidAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("PeriodMonth")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("PeriodTitle")
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("PeriodYear")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("ScheduledTaskId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DueDateUtc");
+
+                b.HasIndex("MemberPartyId");
+
+                b.HasIndex("ScheduledTaskId")
+                    .IsUnique();
+
+                b.HasIndex("MemberPartyId", "PeriodYear", "PeriodMonth");
+
+                b.ToTable("MembershipFees");
             });
 
         modelBuilder.Entity("Accounting.Core.Models.OrganizationProfile", b =>
@@ -422,6 +631,76 @@ partial class AccountingDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Organization");
             });
 
+        modelBuilder.Entity("Accounting.Core.Models.Loan", b =>
+            {
+                b.HasOne("Accounting.Core.Models.AccountParty", "BorrowerParty")
+                    .WithMany("Loans")
+                    .HasForeignKey("BorrowerPartyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Accounting.Core.Models.Transaction", "DisbursementTransaction")
+                    .WithMany()
+                    .HasForeignKey("DisbursementTransactionId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("Accounting.Core.Models.ScheduledTask", "ScheduledTask")
+                    .WithOne("LoanDetail")
+                    .HasForeignKey("Accounting.Core.Models.Loan", "ScheduledTaskId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Accounting.Core.Models.VirtualAccount", "SourceVirtualAccount")
+                    .WithMany()
+                    .HasForeignKey("SourceVirtualAccountId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("BorrowerParty");
+
+                b.Navigation("DisbursementTransaction");
+
+                b.Navigation("ScheduledTask");
+
+                b.Navigation("SourceVirtualAccount");
+            });
+
+        modelBuilder.Entity("Accounting.Core.Models.LoanInstallment", b =>
+            {
+                b.HasOne("Accounting.Core.Models.Loan", "Loan")
+                    .WithMany("Installments")
+                    .HasForeignKey("LoanId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("Accounting.Core.Models.ScheduledTask", "ScheduledTask")
+                    .WithOne("InstallmentDetail")
+                    .HasForeignKey("Accounting.Core.Models.LoanInstallment", "ScheduledTaskId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Loan");
+
+                b.Navigation("ScheduledTask");
+            });
+
+        modelBuilder.Entity("Accounting.Core.Models.MembershipFee", b =>
+            {
+                b.HasOne("Accounting.Core.Models.AccountParty", "MemberParty")
+                    .WithMany("MembershipFees")
+                    .HasForeignKey("MemberPartyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Accounting.Core.Models.ScheduledTask", "ScheduledTask")
+                    .WithOne("MembershipFeeDetail")
+                    .HasForeignKey("Accounting.Core.Models.MembershipFee", "ScheduledTaskId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("MemberParty");
+
+                b.Navigation("ScheduledTask");
+            });
+
         modelBuilder.Entity("Accounting.Core.Models.ScheduledTask", b =>
             {
                 b.HasOne("Accounting.Core.Models.AccountParty", "AssigneeParty")
@@ -534,6 +813,10 @@ partial class AccountingDbContextModelSnapshot : ModelSnapshot
 
                 b.Navigation("IncomingTransactions");
 
+                b.Navigation("Loans");
+
+                b.Navigation("MembershipFees");
+
                 b.Navigation("OutgoingTransactions");
 
                 b.Navigation("VirtualAccounts");
@@ -544,6 +827,11 @@ partial class AccountingDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("AccountParties");
             });
 
+        modelBuilder.Entity("Accounting.Core.Models.Loan", b =>
+            {
+                b.Navigation("Installments");
+            });
+
         modelBuilder.Entity("Accounting.Core.Models.OrganizationProfile", b =>
             {
                 b.Navigation("AccountParties");
@@ -552,6 +840,12 @@ partial class AccountingDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Accounting.Core.Models.ScheduledTask", b =>
             {
                 b.Navigation("ChildTasks");
+
+                b.Navigation("InstallmentDetail");
+
+                b.Navigation("LoanDetail");
+
+                b.Navigation("MembershipFeeDetail");
 
                 b.Navigation("VirtualTransactions");
             });

@@ -21,6 +21,9 @@ public interface IUnitOfWork : IAsyncDisposable
     IRepository<VirtualAccount> VirtualAccounts { get; }
     IRepository<Transaction> Transactions { get; }
     IRepository<ScheduledTask> ScheduledTasks { get; }
+    IRepository<Loan> Loans { get; }
+    IRepository<LoanInstallment> LoanInstallments { get; }
+    IRepository<MembershipFee> MembershipFees { get; }
     IRepository<VirtualTransaction> VirtualTransactions { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
@@ -45,6 +48,9 @@ public class UnitOfWork : IUnitOfWork
     private IRepository<VirtualAccount>? _virtualAccounts;
     private IRepository<Transaction>? _transactions;
     private IRepository<ScheduledTask>? _scheduledTasks;
+    private IRepository<Loan>? _loans;
+    private IRepository<LoanInstallment>? _loanInstallments;
+    private IRepository<MembershipFee>? _membershipFees;
     private IRepository<VirtualTransaction>? _virtualTransaction;
 
     public UnitOfWork(AccountingDbContext context)
@@ -72,6 +78,15 @@ public class UnitOfWork : IUnitOfWork
 
     public IRepository<ScheduledTask> ScheduledTasks =>
         _scheduledTasks ??= new Repository<ScheduledTask>(_context);
+
+    public IRepository<Loan> Loans =>
+        _loans ??= new Repository<Loan>(_context);
+
+    public IRepository<LoanInstallment> LoanInstallments =>
+        _loanInstallments ??= new Repository<LoanInstallment>(_context);
+
+    public IRepository<MembershipFee> MembershipFees =>
+        _membershipFees ??= new Repository<MembershipFee>(_context);
 
     public IRepository<VirtualTransaction> VirtualTransactions =>
         _virtualTransaction ??= new Repository<VirtualTransaction>(_context);
