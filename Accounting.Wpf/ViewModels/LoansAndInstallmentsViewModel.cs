@@ -27,6 +27,7 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
     private readonly IFundContextService _fundContext;
     private readonly IReportExportService _exportService;
     private readonly INotificationService _notification;
+    private readonly ISmsService _smsService;
 
     private SortDescriptor _currentSort = new() { FieldName = nameof(LoanOrInstallmentDto.ScheduledAtUtc), Direction = SortDirection.Ascending };
     private ScheduledTaskType? _scopeType = ScheduledTaskType.LoanInstallment;
@@ -97,7 +98,8 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
         IVirtualTransactionService virtualTransactionService,
         IFundContextService fundContext,
         IReportExportService exportService,
-        INotificationService notification)
+        INotificationService notification,
+        ISmsService smsService)
     {
         _queryService = queryService;
         _taskService = taskService;
@@ -109,6 +111,7 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
         _fundContext = fundContext;
         _exportService = exportService;
         _notification = notification;
+        _smsService = smsService;
 
         FilterBar = new AdvancedFilterViewModel(BuildFilterColumns(), async () =>
         {
@@ -572,28 +575,48 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
         var localDate = firstDueUtc.ToLocalTime().Date;
         var noonUtc = new DateTime(localDate.Year, localDate.Month, localDate.Day, 12, 0, 0, DateTimeKind.Utc);
 
+        var borrowerId = SelectedBorrowerOption.Party.Id;
+        var loanTitleSnapshot = LoanTitle;
+        var trackingSnapshot = DisburseTrackingCode;
+        var notesSnapshot = LoanNotes;
+
         var fund = await _fundContext.GetOrCreateFundPartyAsync();
-        await _transactionService.RecordLoanAndDisburseAsync(
-            borrowerPartyId: SelectedBorrowerOption.Party.Id,
+        var (loanTask, disbursementTx) = await _transactionService.RecordLoanAndDisburseAsync(
+            borrowerPartyId: borrowerId,
             fundPartyId: fund.Id,
             sourceRealAccountId: SelectedSourceRealAccount.Id,
             sourceVirtualAccountId: SelectedSourceVirtualAccount.Id,
-            loanTitle: LoanTitle,
+            loanTitle: loanTitleSnapshot,
             principalAmount: principal,
             installmentCount: InstallmentCount,
             firstInstallmentDueUtc: noonUtc,
             intervalDays: Math.Clamp(IntervalDays, 1, 3650),
             usePersianMonthlySchedule: UsePersianMonthlySchedule,
             paymentMethod: DisbursePaymentMethod,
-            trackingCode: DisburseTrackingCode,
-            notes: LoanNotes,
+            trackingCode: trackingSnapshot,
+            notes: notesSnapshot,
             adminFeePercent: adminFeePercent,
             guarantorName: GuarantorName,
             collateralDescription: CollateralDescription);
 
         IsDrawerOpen = false;
         await LoadAsync();
-        _notification.ShowSuccess($"وام «{LoanTitle}» با {InstallmentCount} قسط ثبت و پرداخت شد.");
+        _notification.ShowSuccess($"وام «{loanTitleSnapshot}» با {InstallmentCount} قسط ثبت و پرداخت شد.");
+
+        _ = SendSmsSafeAsync(new SmsEventNotificationRequest
+        {
+            EventType = SmsEventType.LoanDisbursed,
+            RecipientPartyId = borrowerId,
+            FundName = _fundContext.FundName,
+            Amount = principal,
+            Title = loanTitleSnapshot,
+            EventDateUtc = disbursementTx.OccurredAtUtc,
+            DueDateUtc = noonUtc,
+            TrackingCode = trackingSnapshot,
+            Description = notesSnapshot,
+            RelatedTransactionId = disbursementTx.Id,
+            RelatedScheduledTaskId = loanTask.Id
+        });
     }
 
     private async Task CreateStandaloneTaskAsync()
@@ -669,26 +692,48 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
             };
         }
 
-        await _taskService.CreateTaskAsync(newTask);
+        var createdTask = await _taskService.CreateTaskAsync(newTask);
 
         IsDrawerOpen = false;
         await LoadAsync();
         _notification.ShowSuccess($"وظیفه «{NewTaskTitle.Trim()}» با موفقیت ثبت شد.");
+
+        if (createdTask.TaskType == ScheduledTaskType.MembershipFee)
+        {
+            _ = SendSmsSafeAsync(new SmsEventNotificationRequest
+            {
+                EventType = SmsEventType.MembershipFeeCreated,
+                RecipientPartyId = createdTask.AssigneePartyId,
+                FundName = _fundContext.FundName,
+                Amount = createdTask.ExpectedAmount,
+                Title = createdTask.Title,
+                DueDateUtc = createdTask.ScheduledAtUtc,
+                Description = createdTask.Notes,
+                RelatedScheduledTaskId = createdTask.Id
+            });
+        }
     }
 
     private async Task CollectInstallmentAsync()
     {
-        if (SelectedRow == null) return;
+        var targetRow = SelectedRow;
+        if (targetRow == null) return;
         if (!CurrencyFormatHelper.TryParseAmount(CollectAmountText, out var amount) || amount <= 0m)
         {
             _notification.ShowWarning("مبلغ وصول قسط باید بزرگ‌تر از صفر باشد.");
             return;
         }
 
-        var targetPoolType = SelectedRow.TaskType == ScheduledTaskType.MembershipFee
+        var targetPoolType = targetRow.TaskType == ScheduledTaskType.MembershipFee
             ? VirtualAccountType.MembershipFees
             : VirtualAccountType.LoanInstallments;
         var targetPool = await _virtualAccountService.GetOrCreateSingletonAsync(targetPoolType);
+        var trackingSnapshot = CollectTrackingCode;
+        var txDescription = string.IsNullOrWhiteSpace(CollectDescription)
+            ? $"وصول {targetRow.Title}"
+            : CollectDescription.Trim();
+        var occurredUtcSnapshot = DateTime.UtcNow;
+        Guid? recordedTxId = null;
 
         if (CollectFromMemberSavings)
         {
@@ -698,18 +743,22 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
                 return;
             }
 
-            if (amount > SelectedRow.RemainingAmount)
+            if (amount > targetRow.RemainingAmount)
             {
-                _notification.ShowWarning($"مبلغ کسر از پس‌انداز نمی‌تواند از مانده قسط ({CurrencyFormatHelper.FormatRial(SelectedRow.RemainingAmount, true)}) بیشتر باشد.");
+                _notification.ShowWarning($"مبلغ کسر از پس‌انداز نمی‌تواند از مانده قسط ({CurrencyFormatHelper.FormatRial(targetRow.RemainingAmount, true)}) بیشتر باشد.");
                 return;
             }
+
+            txDescription = string.IsNullOrWhiteSpace(CollectDescription)
+                ? $"پرداخت {targetRow.Title} از پس‌انداز"
+                : CollectDescription.Trim();
 
             await _virtualTransactionService.TransferAsync(
                 sourceVirtualAccountId: CollectMemberSavingsAccount.Id,
                 destinationVirtualAccountId: targetPool.Id,
                 amount: amount,
-                scheduledTaskId: SelectedRow.TaskId,
-                description: string.IsNullOrWhiteSpace(CollectDescription) ? $"پرداخت {SelectedRow.Title} از پس‌انداز" : CollectDescription);
+                scheduledTaskId: targetRow.TaskId,
+                description: txDescription);
         }
         else
         {
@@ -730,39 +779,42 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
                 : collectLocalDate == DateTime.Now.Date
                     ? DateTime.UtcNow
                     : DateTime.SpecifyKind(collectLocalDate.AddHours(12), DateTimeKind.Local).ToUniversalTime();
+            occurredUtcSnapshot = collectUtc;
 
             var fund = await _fundContext.GetOrCreateFundPartyAsync();
             var tx = new Transaction
             {
                 Amount = amount,
-                SourcePartyId = SelectedRow.AssigneePartyId,
+                SourcePartyId = targetRow.AssigneePartyId,
                 DestinationPartyId = fund.Id,
                 DestinationRealAccountId = CollectRealAccount.Id,
                 PaymentMethod = CollectPaymentMethod,
-                TrackingCode = CollectTrackingCode,
-                Description = string.IsNullOrWhiteSpace(CollectDescription) ? $"وصول {SelectedRow.Title}" : CollectDescription,
+                TrackingCode = trackingSnapshot,
+                Description = txDescription,
                 OccurredAtUtc = collectUtc
             };
 
-            if (amount <= SelectedRow.RemainingAmount)
+            if (amount <= targetRow.RemainingAmount)
             {
-                await _transactionService.RecordInboundAndAllocateAsync(
+                var recorded = await _transactionService.RecordInboundAndAllocateAsync(
                     tx,
                     destinationVirtualAccountId: targetPool.Id,
                     allocationAmount: amount,
-                    scheduledTaskId: SelectedRow.TaskId,
+                    scheduledTaskId: targetRow.TaskId,
                     allocationDescription: tx.Description);
+                recordedTxId = recorded.Id;
             }
             else
             {
                 // Automatic overpayment handling: settle the remaining task amount and route excess to OverpaymentRefundHolding!
-                var excess = amount - SelectedRow.RemainingAmount;
+                var excess = amount - targetRow.RemainingAmount;
                 var recorded = await _transactionService.RecordInboundAndAllocateAsync(
                     tx,
                     destinationVirtualAccountId: targetPool.Id,
-                    allocationAmount: SelectedRow.RemainingAmount,
-                    scheduledTaskId: SelectedRow.TaskId,
+                    allocationAmount: targetRow.RemainingAmount,
+                    scheduledTaskId: targetRow.TaskId,
                     allocationDescription: tx.Description);
+                recordedTxId = recorded.Id;
 
                 var overpaymentPool = await _virtualAccountService.GetOrCreateSingletonAsync(VirtualAccountType.OverpaymentRefundHolding);
                 await _virtualTransactionService.AllocateAsync(
@@ -770,13 +822,32 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
                     overpaymentPool.Id,
                     excess,
                     scheduledTaskId: null,
-                    description: $"اضافه‌پرداخت بابت {SelectedRow.Title}");
+                    description: $"اضافه‌پرداخت بابت {targetRow.Title}");
             }
         }
 
         _notification.ShowSuccess($"وصول قسط به مبلغ {CurrencyFormatHelper.FormatRial(amount, true)} با موفقیت ثبت شد.");
         IsDrawerOpen = false;
         await LoadAsync();
+
+        var remainingAfter = Math.Max(0m, targetRow.RemainingAmount - amount);
+        _ = SendSmsSafeAsync(new SmsEventNotificationRequest
+        {
+            EventType = targetRow.TaskType == ScheduledTaskType.MembershipFee
+                ? SmsEventType.MembershipFeeCollected
+                : SmsEventType.InstallmentCollected,
+            RecipientPartyId = targetRow.AssigneePartyId,
+            FundName = _fundContext.FundName,
+            Amount = amount,
+            Balance = remainingAfter,
+            Title = targetRow.Title,
+            EventDateUtc = occurredUtcSnapshot,
+            DueDateUtc = targetRow.ScheduledAtUtc,
+            TrackingCode = trackingSnapshot,
+            Description = txDescription,
+            RelatedTransactionId = recordedTxId,
+            RelatedScheduledTaskId = targetRow.TaskId
+        });
     }
 
     private async Task UpdateTaskAsync()
@@ -976,6 +1047,18 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
             };
         }
         return new string(chars);
+    }
+
+    private async Task SendSmsSafeAsync(SmsEventNotificationRequest request)
+    {
+        try
+        {
+            await _smsService.SendEventNotificationAsync(request);
+        }
+        catch (Exception ex)
+        {
+            App.LogException($"LoansAndInstallmentsViewModel.SendSmsSafeAsync({request.EventType})", ex);
+        }
     }
 
     public void CloseDrawer() => IsDrawerOpen = false;

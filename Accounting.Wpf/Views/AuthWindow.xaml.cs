@@ -22,11 +22,23 @@ public partial class AuthWindow : Window
 
         Loaded += async (_, _) =>
         {
-            await _viewModel.InitializeAsync();
-            if (_viewModel.IsRegistrationMode)
-                LegalNameBox.Focus();
-            else
-                LoginUsernameBox.Focus();
+            try
+            {
+                await _viewModel.InitializeAsync();
+                if (_viewModel.IsRegistrationMode)
+                    LegalNameBox.Focus();
+                else
+                    LoginUsernameBox.Focus();
+            }
+            catch (System.Exception ex)
+            {
+                App.LogException("AuthWindow.Loaded", ex);
+                MessageBox.Show(
+                    $"خطا در بارگذاری صفحه ورود:\n{ex.InnerException?.Message ?? ex.Message}",
+                    "خطا",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
         };
     }
 

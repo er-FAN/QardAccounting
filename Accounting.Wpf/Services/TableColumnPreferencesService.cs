@@ -393,6 +393,25 @@ public sealed class TableColumnPreferencesService : ITableColumnPreferencesServi
                 new("مبلغ (ریال)", true),
                 new("وضعیت", true),
                 new("شرح", false)
+            }),
+
+        new TableDefinition(
+            "SmsLogsGrid",
+            "تاریخچه و وضعیت پیامک‌ها",
+            "پنل پیامک",
+            new TableColumnMetadata[]
+            {
+                new("تاریخ ثبت", true),
+                new("گیرنده", true),
+                new("شماره موبایل", true),
+                new("نوع رویداد", true),
+                new("متن پیامک", true),
+                new("وضعیت ارسال", true),
+                new("کد پیگیری کاوه‌نگار", false),
+                new("توضیح وضعیت", false),
+                new("خط ارسال", false),
+                new("هزینه (ریال)", false),
+                new("عملیات", true)
             })
     };
 }

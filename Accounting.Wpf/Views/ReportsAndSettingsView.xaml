@@ -191,88 +191,170 @@
 
             <!-- TAB 2: Organization Profile & Base Fund Settings -->
             <TabItem Header="مشخصات موسسه و تنظیمات پایه">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,12,0,0">
-                    <Border Style="{StaticResource CardBorderStyle}" MaxWidth="820" HorizontalAlignment="Left">
-                        <StackPanel>
-                            <TextBlock Text="مشخصات کامل موسسه و تنظیمات صندوق قرض‌الحسنه" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,4" />
-                            <TextBlock Text="این اطلاعات در سرصفحه گزارش‌های چاپی، اسناد حسابداری و مقادیر پیش‌فرض ثبت وام جدید استفاده می‌شوند." Style="{StaticResource MutedCaptionStyle}" Margin="0,0,0,16" />
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,12,0,16">
+                    <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="مشخصات کامل موسسه و تنظیمات صندوق قرض‌الحسنه" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,4" />
+                                <TextBlock Text="این اطلاعات در سرصفحه گزارش‌های چاپی، اسناد حسابداری و مقادیر پیش‌فرض ثبت وام جدید استفاده می‌شوند." Style="{StaticResource MutedCaptionStyle}" Margin="0,0,0,16" />
 
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="12" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="نام رسمی صندوق / موسسه *" Style="{StaticResource FieldLabelStyle}" />
-                                    <TextBox Style="{StaticResource FluentTextBoxStyle}" Text="{Binding FundName, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="نام رسمی ثبت‌شده صندوق" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="نام تجاری / اختصاری" Style="{StaticResource FieldLabelStyle}" />
-                                    <TextBox Style="{StaticResource FluentTextBoxStyle}" Text="{Binding FundTradeName, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="عنوان نمایشی کوتاه" />
-                                </StackPanel>
-                            </Grid>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="نام رسمی صندوق / موسسه *" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBox Style="{StaticResource FluentTextBoxStyle}" Text="{Binding FundName, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="نام رسمی ثبت‌شده صندوق" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="نام تجاری / اختصاری" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBox Style="{StaticResource FluentTextBoxStyle}" Text="{Binding FundTradeName, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="عنوان نمایشی کوتاه" />
+                                    </StackPanel>
+                                </Grid>
 
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="12" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="شماره ثبت" Style="{StaticResource FieldLabelStyle}" />
-                                    <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding FundRegistrationNumber, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="شماره ثبت رسمی" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="شناسه ملی / کد اقتصادی" Style="{StaticResource FieldLabelStyle}" />
-                                    <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding FundTaxId, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="شناسه ملی ۱۱ رقمی" />
-                                </StackPanel>
-                            </Grid>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="شماره ثبت" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding FundRegistrationNumber, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="شماره ثبت رسمی" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="شناسه ملی / کد اقتصادی" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding FundTaxId, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="شناسه ملی ۱۱ رقمی" />
+                                    </StackPanel>
+                                </Grid>
 
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="12" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="تلفن تماس" Style="{StaticResource FieldLabelStyle}" />
-                                    <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding FundPhoneNumber, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="021..." />
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="ایمیل موسسه" Style="{StaticResource FieldLabelStyle}" />
-                                    <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding FundEmail, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="info@fund.ir" />
-                                </StackPanel>
-                            </Grid>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="تلفن تماس" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding FundPhoneNumber, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="021..." />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="ایمیل موسسه" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding FundEmail, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="info@fund.ir" />
+                                    </StackPanel>
+                                </Grid>
 
-                            <TextBlock Text="شماره کارت / شبا پیش‌فرض موسسه" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding FundExternalBankCardOrIban, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="IR..." Margin="0,0,0,10" />
+                                <TextBlock Text="شماره کارت / شبا پیش‌فرض موسسه" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding FundExternalBankCardOrIban, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="IR..." Margin="0,0,0,10" />
 
-                            <TextBlock Text="نشانی موسسه" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBox Style="{StaticResource FluentTextBoxStyle}" Text="{Binding FundAddress, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="آدرس کامل دفتر یا موسسه" Margin="0,0,0,10" />
+                                <TextBlock Text="نشانی موسسه" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Style="{StaticResource FluentTextBoxStyle}" Text="{Binding FundAddress, UpdateSourceTrigger=PropertyChanged}" helpers:TextBoxHint.Placeholder="آدرس کامل دفتر یا موسسه" Margin="0,0,0,10" />
 
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="12" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="نرخ کارمزد اداری پیش‌فرض (%)" Style="{StaticResource FieldLabelStyle}" />
-                                    <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding DefaultAdminFeePercent, UpdateSourceTrigger=PropertyChanged}" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="تعداد اقساط پیش‌فرض" Style="{StaticResource FieldLabelStyle}" />
-                                    <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding DefaultInstallmentCount, UpdateSourceTrigger=PropertyChanged}" />
-                                </StackPanel>
-                            </Grid>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="نرخ کارمزد اداری پیش‌فرض (%)" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding DefaultAdminFeePercent, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="تعداد اقساط پیش‌فرض" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding DefaultInstallmentCount, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                </Grid>
 
-                            <TextBlock Text="مسیر فایل پایگاه داده" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" IsReadOnly="True" Text="{Binding DatabasePath, Mode=OneWay}" Margin="0,0,0,18" />
+                                <TextBlock Text="مسیر فایل پایگاه داده" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" IsReadOnly="True" Text="{Binding DatabasePath, Mode=OneWay}" Margin="0,0,0,18" />
 
-                            <Button Style="{StaticResource PrimaryButtonStyle}" Content="ذخیره مشخصات و تنظیمات صندوق" Command="{Binding SaveSettingsCommand}" HorizontalAlignment="Right" />
-                        </StackPanel>
-                    </Border>
+                                <Button Style="{StaticResource PrimaryButtonStyle}" Content="ذخیره مشخصات و تنظیمات صندوق" Command="{Binding SaveSettingsCommand}" HorizontalAlignment="Right" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Change Login Username & Password Card -->
+                        <Border Style="{StaticResource CardBorderStyle}">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Text="تغییر نام کاربری و رمز عبور ورود به سامانه"
+                                               Style="{StaticResource SectionTitleStyle}"
+                                               VerticalAlignment="Center" />
+                                    <Border Grid.Column="1"
+                                            Background="{StaticResource BrandSoftSurfaceBrush}"
+                                            BorderBrush="{StaticResource BrandTintBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="6"
+                                            Padding="10,4">
+                                        <TextBlock FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource BrandPrimaryBrush}">
+                                            <Run Text="نام کاربری فعلی: " />
+                                            <Run Text="{Binding CurrentUsername, Mode=OneWay}" FontWeight="Bold" />
+                                        </TextBlock>
+                                    </Border>
+                                </Grid>
+                                <TextBlock Text="برای تغییر نام کاربری یا رمز عبور مدیر، ابتدا رمز عبور فعلی را وارد کنید. اگر فقط قصد تغییر نام کاربری را دارید، کادرهای رمز عبور جدید را خالی بگذارید."
+                                           Style="{StaticResource MutedCaptionStyle}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,14" />
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="نام کاربری جدید (حداقل ۳ کاراکتر) *" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBox Style="{StaticResource FluentTextBoxStyle}"
+                                                 FlowDirection="LeftToRight"
+                                                 Text="{Binding NewUsername, UpdateSourceTrigger=PropertyChanged}"
+                                                 helpers:TextBoxHint.Placeholder="admin" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="رمز عبور فعلی (الزامی) *" Style="{StaticResource FieldLabelStyle}" />
+                                        <PasswordBox x:Name="CurrentPasswordBox"
+                                                     Style="{StaticResource FluentPasswordBoxStyle}"
+                                                     FlowDirection="LeftToRight"
+                                                     PasswordChanged="CurrentPasswordBox_PasswordChanged" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,16">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="رمز عبور جدید (اختیاری - حداقل ۶ کاراکتر)" Style="{StaticResource FieldLabelStyle}" />
+                                        <PasswordBox x:Name="NewPasswordBox"
+                                                     Style="{StaticResource FluentPasswordBoxStyle}"
+                                                     FlowDirection="LeftToRight"
+                                                     PasswordChanged="NewPasswordBox_PasswordChanged" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="تکرار رمز عبور جدید" Style="{StaticResource FieldLabelStyle}" />
+                                        <PasswordBox x:Name="ConfirmNewPasswordBox"
+                                                     Style="{StaticResource FluentPasswordBoxStyle}"
+                                                     FlowDirection="LeftToRight"
+                                                     PasswordChanged="ConfirmNewPasswordBox_PasswordChanged" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Button Style="{StaticResource PrimaryButtonStyle}"
+                                        Content="به‌روزرسانی نام کاربری و رمز عبور"
+                                        Command="{Binding ChangeCredentialsCommand}"
+                                        HorizontalAlignment="Right" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
                 </ScrollViewer>
             </TabItem>
 

@@ -77,6 +77,7 @@ public sealed class MembershipFeesViewModel : ObservableObject, INavigableViewMo
     private readonly IFundContextService _fundContext;
     private readonly IReportExportService _exportService;
     private readonly INotificationService _notification;
+    private readonly ISmsService _smsService;
 
     private readonly List<SelectableMemberItem> _allMemberItems = new();
 
@@ -136,7 +137,8 @@ public sealed class MembershipFeesViewModel : ObservableObject, INavigableViewMo
         IVirtualTransactionService virtualTransactionService,
         IFundContextService fundContext,
         IReportExportService exportService,
-        INotificationService notification)
+        INotificationService notification,
+        ISmsService smsService)
     {
         _queryService = queryService;
         _taskService = taskService;
@@ -148,6 +150,7 @@ public sealed class MembershipFeesViewModel : ObservableObject, INavigableViewMo
         _fundContext = fundContext;
         _exportService = exportService;
         _notification = notification;
+        _smsService = smsService;
 
         FilterBar = new AdvancedFilterViewModel(BuildFilterColumns(), async () =>
         {
@@ -731,11 +734,17 @@ public sealed class MembershipFeesViewModel : ObservableObject, INavigableViewMo
             message += $" ({result.SkippedCount} عضو به دلیل ثبت قبلی در این دوره رد شدند.)";
 
         _notification.ShowSuccess(message);
+
+        if (result.CreatedTasks.Count > 0)
+        {
+            _ = SendBatchMembershipFeeSmsAsync(result.CreatedTasks);
+        }
     }
 
     private async Task CollectFeeAsync()
     {
-        if (SelectedRow == null) return;
+        var targetRow = SelectedRow;
+        if (targetRow == null) return;
         if (!CurrencyFormatHelper.TryParseAmount(CollectAmountText, out var amount) || amount <= 0m)
         {
             _notification.ShowWarning("مبلغ وصول حق عضویت باید بزرگ‌تر از صفر باشد.");
@@ -743,6 +752,12 @@ public sealed class MembershipFeesViewModel : ObservableObject, INavigableViewMo
         }
 
         var membershipFeesPool = await _virtualAccountService.GetOrCreateSingletonAsync(VirtualAccountType.MembershipFees);
+        var trackingSnapshot = CollectTrackingCode;
+        var txDescription = string.IsNullOrWhiteSpace(CollectDescription)
+            ? $"وصول {targetRow.Title}"
+            : CollectDescription.Trim();
+        var occurredUtcSnapshot = DateTime.UtcNow;
+        Guid? recordedTxId = null;
 
         if (CollectFromMemberSavings)
         {
@@ -752,18 +767,22 @@ public sealed class MembershipFeesViewModel : ObservableObject, INavigableViewMo
                 return;
             }
 
-            if (amount > SelectedRow.RemainingAmount)
+            if (amount > targetRow.RemainingAmount)
             {
-                _notification.ShowWarning($"مبلغ کسر از پس‌انداز نمی‌تواند از مانده حق عضویت ({CurrencyFormatHelper.FormatRial(SelectedRow.RemainingAmount, true)}) بیشتر باشد.");
+                _notification.ShowWarning($"مبلغ کسر از پس‌انداز نمی‌تواند از مانده حق عضویت ({CurrencyFormatHelper.FormatRial(targetRow.RemainingAmount, true)}) بیشتر باشد.");
                 return;
             }
+
+            txDescription = string.IsNullOrWhiteSpace(CollectDescription)
+                ? $"پرداخت {targetRow.Title} از پس‌انداز"
+                : CollectDescription.Trim();
 
             await _virtualTransactionService.TransferAsync(
                 sourceVirtualAccountId: CollectMemberSavingsAccount.Id,
                 destinationVirtualAccountId: membershipFeesPool.Id,
                 amount: amount,
-                scheduledTaskId: SelectedRow.TaskId,
-                description: string.IsNullOrWhiteSpace(CollectDescription) ? $"پرداخت {SelectedRow.Title} از پس‌انداز" : CollectDescription);
+                scheduledTaskId: targetRow.TaskId,
+                description: txDescription);
         }
         else
         {
@@ -785,38 +804,41 @@ public sealed class MembershipFeesViewModel : ObservableObject, INavigableViewMo
                 : collectLocalDate == DateTime.Now.Date
                     ? DateTime.UtcNow
                     : DateTime.SpecifyKind(collectLocalDate.AddHours(12), DateTimeKind.Local).ToUniversalTime();
+            occurredUtcSnapshot = collectUtc;
 
             var fund = await _fundContext.GetOrCreateFundPartyAsync();
             var tx = new Transaction
             {
                 Amount = amount,
-                SourcePartyId = SelectedRow.AssigneePartyId,
+                SourcePartyId = targetRow.AssigneePartyId,
                 DestinationPartyId = fund.Id,
                 DestinationRealAccountId = CollectRealAccount.Id,
                 PaymentMethod = CollectPaymentMethod,
-                TrackingCode = CollectTrackingCode,
-                Description = string.IsNullOrWhiteSpace(CollectDescription) ? $"وصول {SelectedRow.Title}" : CollectDescription,
+                TrackingCode = trackingSnapshot,
+                Description = txDescription,
                 OccurredAtUtc = collectUtc
             };
 
-            if (amount <= SelectedRow.RemainingAmount)
+            if (amount <= targetRow.RemainingAmount)
             {
-                await _transactionService.RecordInboundAndAllocateAsync(
-                    tx,
-                    destinationVirtualAccountId: membershipFeesPool.Id,
-                    allocationAmount: amount,
-                    scheduledTaskId: SelectedRow.TaskId,
-                    allocationDescription: tx.Description);
-            }
-            else
-            {
-                var excess = amount - SelectedRow.RemainingAmount;
                 var recorded = await _transactionService.RecordInboundAndAllocateAsync(
                     tx,
                     destinationVirtualAccountId: membershipFeesPool.Id,
-                    allocationAmount: SelectedRow.RemainingAmount,
-                    scheduledTaskId: SelectedRow.TaskId,
+                    allocationAmount: amount,
+                    scheduledTaskId: targetRow.TaskId,
                     allocationDescription: tx.Description);
+                recordedTxId = recorded.Id;
+            }
+            else
+            {
+                var excess = amount - targetRow.RemainingAmount;
+                var recorded = await _transactionService.RecordInboundAndAllocateAsync(
+                    tx,
+                    destinationVirtualAccountId: membershipFeesPool.Id,
+                    allocationAmount: targetRow.RemainingAmount,
+                    scheduledTaskId: targetRow.TaskId,
+                    allocationDescription: tx.Description);
+                recordedTxId = recorded.Id;
 
                 var overpaymentPool = await _virtualAccountService.GetOrCreateSingletonAsync(VirtualAccountType.OverpaymentRefundHolding);
                 await _virtualTransactionService.AllocateAsync(
@@ -824,13 +846,30 @@ public sealed class MembershipFeesViewModel : ObservableObject, INavigableViewMo
                     overpaymentPool.Id,
                     excess,
                     scheduledTaskId: null,
-                    description: $"اضافه‌پرداخت بابت {SelectedRow.Title}");
+                    description: $"اضافه‌پرداخت بابت {targetRow.Title}");
             }
         }
 
         _notification.ShowSuccess($"وصول حق عضویت به مبلغ {CurrencyFormatHelper.FormatRial(amount, true)} با موفقیت ثبت شد.");
         IsDrawerOpen = false;
         await LoadAsync();
+
+        var remainingAfter = Math.Max(0m, targetRow.RemainingAmount - amount);
+        _ = SendSmsSafeAsync(new SmsEventNotificationRequest
+        {
+            EventType = SmsEventType.MembershipFeeCollected,
+            RecipientPartyId = targetRow.AssigneePartyId,
+            FundName = _fundContext.FundName,
+            Amount = amount,
+            Balance = remainingAfter,
+            Title = targetRow.Title,
+            EventDateUtc = occurredUtcSnapshot,
+            DueDateUtc = targetRow.ScheduledAtUtc,
+            TrackingCode = trackingSnapshot,
+            Description = txDescription,
+            RelatedTransactionId = recordedTxId,
+            RelatedScheduledTaskId = targetRow.TaskId
+        });
     }
 
     private async Task UpdateFeeAsync()
@@ -978,6 +1017,36 @@ public sealed class MembershipFeesViewModel : ObservableObject, INavigableViewMo
             };
         }
         return new string(chars);
+    }
+
+    private async Task SendBatchMembershipFeeSmsAsync(IReadOnlyList<ScheduledTask> createdTasks)
+    {
+        foreach (var task in createdTasks)
+        {
+            await SendSmsSafeAsync(new SmsEventNotificationRequest
+            {
+                EventType = SmsEventType.MembershipFeeCreated,
+                RecipientPartyId = task.AssigneePartyId,
+                FundName = _fundContext.FundName,
+                Amount = task.ExpectedAmount,
+                Title = task.Title,
+                DueDateUtc = task.ScheduledAtUtc,
+                Description = task.Notes,
+                RelatedScheduledTaskId = task.Id
+            });
+        }
+    }
+
+    private async Task SendSmsSafeAsync(SmsEventNotificationRequest request)
+    {
+        try
+        {
+            await _smsService.SendEventNotificationAsync(request);
+        }
+        catch (Exception ex)
+        {
+            App.LogException($"MembershipFeesViewModel.SendSmsSafeAsync({request.EventType})", ex);
+        }
     }
 
     public void CloseDrawer() => IsDrawerOpen = false;

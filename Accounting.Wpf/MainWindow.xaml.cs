@@ -17,7 +17,15 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             MaxHeight = SystemParameters.MaximizedPrimaryScreenHeight;
-            await viewModel.InitializeAsync();
+            try
+            {
+                await viewModel.InitializeAsync();
+            }
+            catch (Exception ex)
+            {
+                App.LogException("MainWindow.Loaded", ex);
+                viewModel.Notification.ShowError($"خطا در بارگذاری داشبورد: {ex.InnerException?.Message ?? ex.Message}");
+            }
         };
     }
 

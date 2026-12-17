@@ -109,7 +109,7 @@
                           ItemsSource="{Binding Members}"
                           SelectedItem="{Binding SelectedParty}"
                           IsReadOnly="True"
-                          FrozenColumnCount="1"
+                          FrozenColumnCount="0"
                           helpers:DataGridColumnVisibilityBehavior.TableKey="MembersGrid"
                           helpers:ServerSideSortBehavior.SortCommand="{Binding SortCommand}">
                     <DataGrid.Columns>

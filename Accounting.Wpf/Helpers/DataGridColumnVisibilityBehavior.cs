@@ -94,17 +94,37 @@ public static class DataGridColumnVisibilityBehavior
 
     private static void ApplyVisibility(DataGrid grid, string tableKey)
     {
-        var service = TableColumnPreferencesService.Current;
-        if (service is null) return;
-
-        foreach (var column in grid.Columns)
+        try
         {
-            var header = column.Header?.ToString();
-            if (string.IsNullOrWhiteSpace(header)) continue;
+            var service = TableColumnPreferencesService.Current;
+            if (service is null || grid.Columns.Count == 0) return;
 
-            column.Visibility = service.IsColumnVisible(tableKey, header)
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+            var visibleCount = 0;
+            DataGridColumn? firstNamedColumn = null;
+
+            foreach (var column in grid.Columns)
+            {
+                var header = column.Header?.ToString();
+                if (string.IsNullOrWhiteSpace(header))
+                {
+                    if (column.Visibility == Visibility.Visible)
+                        visibleCount++;
+                    continue;
+                }
+
+                firstNamedColumn ??= column;
+                var visible = service.IsColumnVisible(tableKey, header);
+                column.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+                if (visible)
+                    visibleCount++;
+            }
+
+            if (visibleCount == 0 && firstNamedColumn is not null)
+                firstNamedColumn.Visibility = Visibility.Visible;
+        }
+        catch
+        {
+            // Prevent non-fatal column visibility updates from terminating the Dispatcher
         }
     }
 

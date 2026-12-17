@@ -15,7 +15,7 @@ partial class AccountingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217113000_AddLoanInstallmentAndMembershipFeeTables";
+    public override string LastMigrationId => "20261217130000_AddSmsSettingsAndSmsLogs";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -451,6 +451,212 @@ partial class AccountingDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ScheduledTasks");
             });
 
+        modelBuilder.Entity("Accounting.Core.Models.SmsLog", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Cost")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ErrorMessage")
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("EventType")
+                    .HasColumnType("INTEGER");
+
+                b.Property<long?>("KavenegarMessageId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int?>("KavenegarStatusCode")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("KavenegarStatusText")
+                    .HasMaxLength(250)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("LastStatusCheckedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("MessageText")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("PhoneNumber")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("RecipientName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("RecipientPartyId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("RelatedScheduledTaskId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("RelatedTransactionId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("ReminderOffsetDays")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("SenderLineNumber")
+                    .HasMaxLength(30)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("SentAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Status")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedAtUtc");
+
+                b.HasIndex("EventType");
+
+                b.HasIndex("KavenegarMessageId");
+
+                b.HasIndex("RecipientPartyId");
+
+                b.HasIndex("Status");
+
+                b.HasIndex("RelatedScheduledTaskId", "EventType", "ReminderOffsetDays");
+
+                b.ToTable("SmsLogs");
+            });
+
+        modelBuilder.Entity("Accounting.Core.Models.SmsSettings", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ApiKey")
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("AutoSendDueRemindersOnStartup")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("EnableInstallmentDueReminder")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("EnableMembershipFeeDueReminder")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("InstallmentReminderDaysBefore")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsEnabled")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("MembershipFeeReminderDaysBefore")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("SendOnDeposit")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("SendOnInstallmentCollected")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("SendOnInstallmentDueDay")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("SendOnLoanDisbursed")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("SendOnMemberCreated")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("SendOnMembershipFeeCollected")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("SendOnMembershipFeeCreated")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("SendOnMembershipFeeDueDay")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("SendOnRealTransaction")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("SendOnWithdrawal")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("SenderLineNumber")
+                    .HasMaxLength(30)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("TemplateDeposit")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("TemplateInstallmentCollected")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("TemplateInstallmentDueReminder")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("TemplateLoanDisbursed")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("TemplateMemberCreated")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("TemplateMembershipFeeCollected")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("TemplateMembershipFeeCreated")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("TemplateMembershipFeeDueReminder")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("TemplateRealTransaction")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("TemplateWithdrawal")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("UpdatedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.ToTable("SmsSettings");
+            });
+
         modelBuilder.Entity("Accounting.Core.Models.Transaction", b =>
             {
                 b.Property<Guid>("Id")
@@ -717,6 +923,16 @@ partial class AccountingDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("AssigneeParty");
 
                 b.Navigation("ParentTask");
+            });
+
+        modelBuilder.Entity("Accounting.Core.Models.SmsLog", b =>
+            {
+                b.HasOne("Accounting.Core.Models.AccountParty", "RecipientParty")
+                    .WithMany()
+                    .HasForeignKey("RecipientPartyId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.Navigation("RecipientParty");
             });
 
         modelBuilder.Entity("Accounting.Core.Models.Transaction", b =>

@@ -69,6 +69,8 @@ public sealed class AsyncRelayCommand : ICommand
     {
     }
 
+    public static Action<Exception>? GlobalUnhandledExceptionHandler { get; set; }
+
     public AsyncRelayCommand(
         Func<object?, Task> execute,
         Predicate<object?>? canExecute = null,
@@ -103,7 +105,10 @@ public sealed class AsyncRelayCommand : ICommand
         }
         catch (Exception ex)
         {
-            _onError?.Invoke(ex);
+            if (_onError is not null)
+                _onError(ex);
+            else
+                GlobalUnhandledExceptionHandler?.Invoke(ex);
         }
         finally
         {

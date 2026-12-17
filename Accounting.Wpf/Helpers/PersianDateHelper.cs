@@ -26,11 +26,17 @@ public static class PersianDateHelper
 
     public static (int Year, int Month, int Day) GetPersianYmd(DateTime utcOrLocal)
     {
+        if (utcOrLocal.Year < 623)
+            return (1400, 1, 1);
+
         var local = utcOrLocal.Kind == DateTimeKind.Utc
             ? utcOrLocal.ToLocalTime()
             : utcOrLocal.Kind == DateTimeKind.Unspecified
                 ? DateTime.SpecifyKind(utcOrLocal, DateTimeKind.Utc).ToLocalTime()
                 : utcOrLocal;
+
+        if (local < Calendar.MinSupportedDateTime || local > Calendar.MaxSupportedDateTime)
+            return (1400, 1, 1);
 
         return (Calendar.GetYear(local), Calendar.GetMonth(local), Calendar.GetDayOfMonth(local));
     }
@@ -121,11 +127,17 @@ public static class PersianDateHelper
 
     public static string ToPersianDate(DateTime utcOrLocal, bool includeTime = false)
     {
+        if (utcOrLocal.Year < 623)
+            return "—";
+
         var local = utcOrLocal.Kind == DateTimeKind.Utc
             ? utcOrLocal.ToLocalTime()
             : utcOrLocal.Kind == DateTimeKind.Unspecified
                 ? DateTime.SpecifyKind(utcOrLocal, DateTimeKind.Utc).ToLocalTime()
                 : utcOrLocal;
+
+        if (local < Calendar.MinSupportedDateTime || local > Calendar.MaxSupportedDateTime)
+            return "—";
 
         var year = Calendar.GetYear(local);
         var month = Calendar.GetMonth(local);
@@ -137,9 +149,15 @@ public static class PersianDateHelper
 
     public static string ToPersianLongDate(DateTime utcOrLocal)
     {
+        if (utcOrLocal.Year < 623)
+            return "—";
+
         var local = utcOrLocal.Kind == DateTimeKind.Utc
             ? utcOrLocal.ToLocalTime()
             : utcOrLocal;
+
+        if (local < Calendar.MinSupportedDateTime || local > Calendar.MaxSupportedDateTime)
+            return "—";
 
         var year = Calendar.GetYear(local);
         var month = Calendar.GetMonth(local);

@@ -112,6 +112,11 @@ public sealed class StatusToBackgroundConverter : IValueConverter
             TaskExecutionStatus.Cancelled => "#E8EEEC",
             TransactionStatus.Posted => "#D1FAE5",
             TransactionStatus.Reversed => "#FEE4E2",
+            SmsDeliveryStatus.Delivered => "#D1FAE5",
+            SmsDeliveryStatus.SentToOperator => "#DBEAFE",
+            SmsDeliveryStatus.Queued or SmsDeliveryStatus.Pending => "#FEF3C7",
+            SmsDeliveryStatus.Failed or SmsDeliveryStatus.Undelivered => "#FEE4E2",
+            SmsDeliveryStatus.Skipped or SmsDeliveryStatus.Cancelled => "#E8EEEC",
             bool b => b ? "#D1FAE5" : "#E8EEEC",
             _ => "#E8EEEC"
         };
@@ -135,6 +140,11 @@ public sealed class StatusToForegroundConverter : IValueConverter
             TaskExecutionStatus.Cancelled => "#626D6A",
             TransactionStatus.Posted => "#046C4E",
             TransactionStatus.Reversed => "#B42318",
+            SmsDeliveryStatus.Delivered => "#046C4E",
+            SmsDeliveryStatus.SentToOperator => "#1D4ED8",
+            SmsDeliveryStatus.Queued or SmsDeliveryStatus.Pending => "#9A5B00",
+            SmsDeliveryStatus.Failed or SmsDeliveryStatus.Undelivered => "#B42318",
+            SmsDeliveryStatus.Skipped or SmsDeliveryStatus.Cancelled => "#626D6A",
             bool b => b ? "#046C4E" : "#626D6A",
             _ => "#3F4947"
         };
@@ -221,6 +231,29 @@ public sealed class EnumPersianConverter : IValueConverter
         MembershipFeeType.Annual => "سالانه",
         MembershipFeeType.Registration => "ثبت‌نام / ورود",
         MembershipFeeType.SpecialContribution => "مشارکت ویژه",
+
+        SmsDeliveryStatus.Pending => "در انتظار",
+        SmsDeliveryStatus.Queued => "در صف کاوه‌نگار",
+        SmsDeliveryStatus.SentToOperator => "ارسال به مخابرات",
+        SmsDeliveryStatus.Delivered => "تحویل‌شده به گیرنده",
+        SmsDeliveryStatus.Undelivered => "تحویل‌نشده",
+        SmsDeliveryStatus.Failed => "ناموفق / خطا",
+        SmsDeliveryStatus.Skipped => "ردشده (بدون شماره)",
+        SmsDeliveryStatus.Cancelled => "لغوشده",
+
+        SmsEventType.Manual => "ارسال دستی / گروهی",
+        SmsEventType.MemberCreated => "ثبت عضو جدید",
+        SmsEventType.Deposit => "واریز به سپرده",
+        SmsEventType.Withdrawal => "برداشت از سپرده",
+        SmsEventType.LoanDisbursed => "پرداخت تسهیلات",
+        SmsEventType.InstallmentCollected => "وصول قسط وام",
+        SmsEventType.MembershipFeeCreated => "تعریف حق عضویت",
+        SmsEventType.MembershipFeeCollected => "وصول حق عضویت",
+        SmsEventType.RealTransaction => "سند / تراکنش واقعی",
+        SmsEventType.InstallmentDueBeforeReminder => "یادآور پیش از سررسید قسط",
+        SmsEventType.InstallmentDueDayReminder => "یادآور روز سررسید قسط",
+        SmsEventType.MembershipFeeDueBeforeReminder => "یادآور پیش از سررسید حق عضویت",
+        SmsEventType.MembershipFeeDueDayReminder => "یادآور روز سررسید حق عضویت",
 
         _ => value?.ToString() ?? string.Empty
     };

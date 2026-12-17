@@ -25,6 +25,8 @@ public class AccountingDbContext : DbContext
     public DbSet<LoanInstallment> LoanInstallments => Set<LoanInstallment>();
     public DbSet<MembershipFee> MembershipFees => Set<MembershipFee>();
     public DbSet<VirtualTransaction> VirtualTransactions => Set<VirtualTransaction>();
+    public DbSet<SmsSettings> SmsSettings => Set<SmsSettings>();
+    public DbSet<SmsLog> SmsLogs => Set<SmsLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -313,6 +315,32 @@ public class AccountingDbContext : DbContext
             entity.HasIndex(m => m.MemberPartyId);
             entity.HasIndex(m => new { m.MemberPartyId, m.PeriodYear, m.PeriodMonth });
             entity.HasIndex(m => m.DueDateUtc);
+        });
+
+        // 9. SmsSettings (singleton Kavenegar configuration & Persian templates)
+        modelBuilder.Entity<SmsSettings>(entity =>
+        {
+            entity.HasKey(s => s.Id);
+        });
+
+        // 10. SmsLog (SMS dispatch history & Kavenegar delivery status tracking)
+        modelBuilder.Entity<SmsLog>(entity =>
+        {
+            entity.Property(s => s.Cost)
+                  .HasConversion<string>()
+                  .HasColumnType("TEXT");
+
+            entity.HasOne(s => s.RecipientParty)
+                  .WithMany()
+                  .HasForeignKey(s => s.RecipientPartyId)
+                  .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasIndex(s => s.CreatedAtUtc);
+            entity.HasIndex(s => s.Status);
+            entity.HasIndex(s => s.EventType);
+            entity.HasIndex(s => s.RecipientPartyId);
+            entity.HasIndex(s => s.KavenegarMessageId);
+            entity.HasIndex(s => new { s.RelatedScheduledTaskId, s.EventType, s.ReminderOffsetDays });
         });
     }
 }

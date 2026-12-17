@@ -127,7 +127,14 @@ public sealed class PaginationViewModel : ObservableObject
 
     private async System.Threading.Tasks.Task ResetAndReloadAsync()
     {
-        ResetToFirstPage();
-        await _onPageChanged();
+        try
+        {
+            ResetToFirstPage();
+            await _onPageChanged();
+        }
+        catch (Exception ex)
+        {
+            AsyncRelayCommand.GlobalUnhandledExceptionHandler?.Invoke(ex);
+        }
     }
 }

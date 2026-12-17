@@ -97,6 +97,7 @@ public sealed class AccountingDocumentsViewModel : ObservableObject, INavigableV
     private readonly IFundContextService _fundContext;
     private readonly IReportExportService _exportService;
     private readonly INotificationService _notification;
+    private readonly ISmsService _smsService;
 
     private int _activeTabIndex; // 0 = Journal (Real Tx), 1 = Virtual Ledger, 2 = Inline Balanced Voucher Entry
     private SortDescriptor _journalSort = new() { FieldName = nameof(JournalEntryDto.OccurredAtUtc), Direction = SortDirection.Descending };
@@ -178,7 +179,8 @@ public sealed class AccountingDocumentsViewModel : ObservableObject, INavigableV
         IPartyService partyService,
         IFundContextService fundContext,
         IReportExportService exportService,
-        INotificationService notification)
+        INotificationService notification,
+        ISmsService smsService)
     {
         _queryService = queryService;
         _transactionService = transactionService;
@@ -189,6 +191,7 @@ public sealed class AccountingDocumentsViewModel : ObservableObject, INavigableV
         _fundContext = fundContext;
         _exportService = exportService;
         _notification = notification;
+        _smsService = smsService;
 
         JournalFilterBar = new AdvancedFilterViewModel(BuildJournalFilterColumns(), async () =>
         {
@@ -808,8 +811,13 @@ public sealed class AccountingDocumentsViewModel : ObservableObject, INavigableV
                 : DateTime.SpecifyKind(localDate.AddHours(12), DateTimeKind.Local).ToUniversalTime();
 
         var fund = await _fundContext.GetOrCreateFundPartyAsync();
+        var direction = NewTxDirection;
+        var counterpartyId = NewTxParty?.Party.Id;
+        var trackingSnapshot = NewTxTrackingCode;
+        string? smsDescription = null;
+        Transaction? recordedTx = null;
 
-        switch (NewTxDirection)
+        switch (direction)
         {
             case TransactionDirection.Inbound:
                 if (NewTxParty == null || NewTxDestReal == null)
@@ -829,6 +837,7 @@ public sealed class AccountingDocumentsViewModel : ObservableObject, INavigableV
                     partialAllocation = alloc;
                 }
 
+                smsDescription = string.IsNullOrWhiteSpace(NewTxDescription) ? "واریز به صندوق" : NewTxDescription.Trim();
                 var inTx = new Transaction
                 {
                     Amount = amount,
@@ -836,13 +845,13 @@ public sealed class AccountingDocumentsViewModel : ObservableObject, INavigableV
                     DestinationPartyId = fund.Id,
                     DestinationRealAccountId = NewTxDestReal.Id,
                     PaymentMethod = NewTxPaymentMethod,
-                    TrackingCode = NewTxTrackingCode,
-                    Description = string.IsNullOrWhiteSpace(NewTxDescription) ? "واریز به صندوق" : NewTxDescription,
+                    TrackingCode = trackingSnapshot,
+                    Description = smsDescription,
                     OccurredAtUtc = occurredUtc
                 };
                 if (NewTxVirtualAccount != null && NewTxVirtualAccount.AccountType != VirtualAccountType.UnallocatedHolding)
                 {
-                    await _transactionService.RecordInboundAndAllocateAsync(
+                    recordedTx = await _transactionService.RecordInboundAndAllocateAsync(
                         inTx,
                         NewTxVirtualAccount.Id,
                         allocationAmount: partialAllocation,
@@ -851,7 +860,7 @@ public sealed class AccountingDocumentsViewModel : ObservableObject, INavigableV
                 }
                 else
                 {
-                    await _transactionService.RecordInboundAsync(inTx);
+                    recordedTx = await _transactionService.RecordInboundAsync(inTx);
                 }
                 break;
 
@@ -861,6 +870,7 @@ public sealed class AccountingDocumentsViewModel : ObservableObject, INavigableV
                     _notification.ShowWarning("دریافت‌کننده، حساب بانکی مبدأ و سرفصل مجازی را انتخاب کنید.");
                     return;
                 }
+                smsDescription = string.IsNullOrWhiteSpace(NewTxDescription) ? "پرداخت از صندوق" : NewTxDescription.Trim();
                 var outTx = new Transaction
                 {
                     Amount = amount,
@@ -868,11 +878,11 @@ public sealed class AccountingDocumentsViewModel : ObservableObject, INavigableV
                     DestinationPartyId = NewTxParty.Party.Id,
                     SourceRealAccountId = NewTxSourceReal.Id,
                     PaymentMethod = NewTxPaymentMethod,
-                    TrackingCode = NewTxTrackingCode,
-                    Description = string.IsNullOrWhiteSpace(NewTxDescription) ? "پرداخت از صندوق" : NewTxDescription,
+                    TrackingCode = trackingSnapshot,
+                    Description = smsDescription,
                     OccurredAtUtc = occurredUtc
                 };
-                await _transactionService.RecordOutboundAsync(outTx, NewTxVirtualAccount.Id, scheduledTaskId: NewTxScheduledTask?.TaskId);
+                recordedTx = await _transactionService.RecordOutboundAsync(outTx, NewTxVirtualAccount.Id, scheduledTaskId: NewTxScheduledTask?.TaskId);
                 break;
 
             case TransactionDirection.InternalRealTransfer:
@@ -889,7 +899,7 @@ public sealed class AccountingDocumentsViewModel : ObservableObject, INavigableV
                     SourceRealAccountId = NewTxSourceReal.Id,
                     DestinationRealAccountId = NewTxDestReal.Id,
                     PaymentMethod = NewTxPaymentMethod,
-                    TrackingCode = NewTxTrackingCode,
+                    TrackingCode = trackingSnapshot,
                     Description = string.IsNullOrWhiteSpace(NewTxDescription) ? "انتقال بین حساب‌های صندوق" : NewTxDescription,
                     OccurredAtUtc = occurredUtc
                 };
@@ -900,6 +910,24 @@ public sealed class AccountingDocumentsViewModel : ObservableObject, INavigableV
         _notification.ShowSuccess("تراکنش جدید با موفقیت ثبت شد.");
         IsDrawerOpen = false;
         await LoadAsync();
+
+        if (direction is TransactionDirection.Inbound or TransactionDirection.Outbound
+            && counterpartyId.HasValue
+            && counterpartyId.Value != fund.Id)
+        {
+            _ = SendSmsSafeAsync(new SmsEventNotificationRequest
+            {
+                EventType = SmsEventType.RealTransaction,
+                RecipientPartyId = counterpartyId.Value,
+                FundName = _fundContext.FundName,
+                Amount = amount,
+                Title = direction == TransactionDirection.Inbound ? "دریافت وجه" : "پرداخت وجه",
+                EventDateUtc = occurredUtc,
+                TrackingCode = trackingSnapshot,
+                Description = smsDescription,
+                RelatedTransactionId = recordedTx?.Id
+            });
+        }
     }
 
     // ------------------------------------------------------------------
@@ -1211,6 +1239,18 @@ public sealed class AccountingDocumentsViewModel : ObservableObject, INavigableV
         new FilterColumnDefinition { FieldName = nameof(VirtualLedgerEntryDto.Amount), DisplayLabel = "مبلغ (ریال)", DataType = FilterDataType.Numeric },
         new FilterColumnDefinition { FieldName = nameof(VirtualLedgerEntryDto.OccurredAtUtc), DisplayLabel = "تاریخ", DataType = FilterDataType.Date }
     };
+
+    private async Task SendSmsSafeAsync(SmsEventNotificationRequest request)
+    {
+        try
+        {
+            await _smsService.SendEventNotificationAsync(request);
+        }
+        catch (Exception ex)
+        {
+            App.LogException($"AccountingDocumentsViewModel.SendSmsSafeAsync({request.EventType})", ex);
+        }
+    }
 
     public void CloseDrawer() => IsDrawerOpen = false;
 }

@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITransactionService, TransactionService>();
         services.AddScoped<IScheduledTaskService, ScheduledTaskService>();
         services.AddScoped<IAccountingQueryService, AccountingQueryService>();
+        services.AddSingleton<ISmsService, KavenegarSmsService>();
 
         return services;
     }

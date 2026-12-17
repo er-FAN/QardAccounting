@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Accounting.Core.Models;
@@ -25,6 +26,8 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
     private readonly IFundContextService _fundContext;
     private readonly IReportExportService _exportService;
     private readonly INotificationService _notification;
+    private readonly ISmsService _smsService;
+    private readonly SemaphoreSlim _loadGate = new(1, 1);
 
     private SortDescriptor _currentSort = new() { FieldName = nameof(PartySummaryDto.MemberCode), Direction = SortDirection.Ascending };
     private PartySummaryDto? _selectedParty;
@@ -85,7 +88,8 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
         IVirtualTransactionService virtualTransactionService,
         IFundContextService fundContext,
         IReportExportService exportService,
-        INotificationService notification)
+        INotificationService notification,
+        ISmsService smsService)
     {
         _queryService = queryService;
         _partyService = partyService;
@@ -96,6 +100,7 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
         _fundContext = fundContext;
         _exportService = exportService;
         _notification = notification;
+        _smsService = smsService;
 
         FilterBar = new AdvancedFilterViewModel(BuildFilterColumns(), async () =>
         {
@@ -219,7 +224,7 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
         set
         {
             if (SetProperty(ref _selectedMemberAccount, value))
-                _ = LoadAccountLedgerAsync();
+                _ = LoadAccountLedgerSafelyAsync();
         }
     }
 
@@ -261,8 +266,16 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
 
     public async Task LoadAsync()
     {
-        await LoadRealAccountsAsync();
-        await LoadPageAsync();
+        await _loadGate.WaitAsync();
+        try
+        {
+            await LoadRealAccountsAsync();
+            await LoadPageAsync();
+        }
+        finally
+        {
+            _loadGate.Release();
+        }
     }
 
     private async Task LoadRealAccountsAsync()
@@ -412,6 +425,24 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
         await LoadAccountLedgerAsync();
     }
 
+    private async Task LoadAccountLedgerSafelyAsync()
+    {
+        await _loadGate.WaitAsync();
+        try
+        {
+            await LoadAccountLedgerAsync();
+        }
+        catch (Exception ex)
+        {
+            App.LogException("LoadAccountLedgerSafelyAsync", ex);
+            _notification.ShowError($"خطا در بارگذاری گردش حساب: {ex.InnerException?.Message ?? ex.Message}");
+        }
+        finally
+        {
+            _loadGate.Release();
+        }
+    }
+
     private async Task LoadAccountLedgerAsync()
     {
         AccountLedger.Clear();
@@ -484,6 +515,13 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
             }
 
             _notification.ShowSuccess("عضو جدید و حساب پس‌انداز آن با موفقیت ثبت شد.");
+            _ = SendSmsSafeAsync(new SmsEventNotificationRequest
+            {
+                EventType = SmsEventType.MemberCreated,
+                RecipientPartyId = saved.Id,
+                FundName = _fundContext.FundName,
+                EventDateUtc = membershipDateUtc
+            });
         }
         else if (_editingPartyId.HasValue)
         {
@@ -612,47 +650,59 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
             return;
         }
 
-        if (IsDepositOperation)
+        var targetPartyId = SelectedParty.PartyId;
+        var targetAccountId = SelectedMemberAccount.Id;
+        var targetAccountTitle = SelectedMemberAccount.Title;
+        var isDeposit = IsDepositOperation;
+        var trackingSnapshot = TrackingCode;
+        string txDescription;
+        Guid? recordedTxId = null;
+
+        if (isDeposit)
         {
+            txDescription = string.IsNullOrWhiteSpace(OperationDescription)
+                ? $"واریز به پس‌انداز ({targetAccountTitle})"
+                : OperationDescription.Trim();
             var tx = new Transaction
             {
                 Amount = amount,
-                SourcePartyId = SelectedParty.PartyId,
+                SourcePartyId = targetPartyId,
                 DestinationPartyId = fundParty.Id,
                 DestinationRealAccountId = SelectedRealAccount.Id,
                 PaymentMethod = SelectedPaymentMethod,
-                TrackingCode = TrackingCode,
-                Description = string.IsNullOrWhiteSpace(OperationDescription)
-                    ? $"واریز به پس‌انداز ({SelectedMemberAccount.Title})"
-                    : OperationDescription.Trim(),
+                TrackingCode = trackingSnapshot,
+                Description = txDescription,
                 OccurredAtUtc = occurredUtc
             };
 
-            await _transactionService.RecordInboundAndAllocateAsync(
+            var recorded = await _transactionService.RecordInboundAndAllocateAsync(
                 tx,
-                SelectedMemberAccount.Id,
+                targetAccountId,
                 allocationAmount: amount,
                 allocationDescription: tx.Description);
+            recordedTxId = recorded.Id;
 
             _notification.ShowSuccess($"مبلغ {CurrencyFormatHelper.FormatRial(amount, true)} به حساب عضو واریز و تخصیص یافت.");
         }
         else
         {
+            txDescription = string.IsNullOrWhiteSpace(OperationDescription)
+                ? $"برداشت از پس‌انداز ({targetAccountTitle})"
+                : OperationDescription.Trim();
             var tx = new Transaction
             {
                 Amount = amount,
                 SourcePartyId = fundParty.Id,
-                DestinationPartyId = SelectedParty.PartyId,
+                DestinationPartyId = targetPartyId,
                 SourceRealAccountId = SelectedRealAccount.Id,
                 PaymentMethod = SelectedPaymentMethod,
-                TrackingCode = TrackingCode,
-                Description = string.IsNullOrWhiteSpace(OperationDescription)
-                    ? $"برداشت از پس‌انداز ({SelectedMemberAccount.Title})"
-                    : OperationDescription.Trim(),
+                TrackingCode = trackingSnapshot,
+                Description = txDescription,
                 OccurredAtUtc = occurredUtc
             };
 
-            await _transactionService.RecordOutboundAsync(tx, SelectedMemberAccount.Id);
+            var recorded = await _transactionService.RecordOutboundAsync(tx, targetAccountId);
+            recordedTxId = recorded.Id;
             _notification.ShowSuccess($"برداشت به مبلغ {CurrencyFormatHelper.FormatRial(amount, true)} ثبت شد.");
         }
 
@@ -661,8 +711,23 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
         OperationDescription = string.Empty;
 
         await LoadRealAccountsAsync();
-        await LoadMemberAccountsAsync(SelectedParty.PartyId);
+        await LoadMemberAccountsAsync(targetPartyId);
+        var updatedBalance = MemberAccounts.FirstOrDefault(a => a.Id == targetAccountId)?.Balance;
         await LoadPageAsync();
+
+        _ = SendSmsSafeAsync(new SmsEventNotificationRequest
+        {
+            EventType = isDeposit ? SmsEventType.Deposit : SmsEventType.Withdrawal,
+            RecipientPartyId = targetPartyId,
+            FundName = _fundContext.FundName,
+            Amount = amount,
+            Balance = updatedBalance,
+            Title = targetAccountTitle,
+            EventDateUtc = occurredUtc,
+            TrackingCode = trackingSnapshot,
+            Description = txDescription,
+            RelatedTransactionId = recordedTxId
+        });
     }
 
     private async Task ExportAsync(bool allFiltered, bool isXlsx)
@@ -747,6 +812,18 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
         new FilterColumnDefinition { FieldName = nameof(PartySummaryDto.MembershipDateUtc), DisplayLabel = "تاریخ عضویت", DataType = FilterDataType.Date },
         new FilterColumnDefinition { FieldName = nameof(PartySummaryDto.CreatedAtUtc), DisplayLabel = "تاریخ ثبت در سیستم", DataType = FilterDataType.Date }
     };
+
+    private async Task SendSmsSafeAsync(SmsEventNotificationRequest request)
+    {
+        try
+        {
+            await _smsService.SendEventNotificationAsync(request);
+        }
+        catch (Exception ex)
+        {
+            App.LogException($"MembersAndAccountsViewModel.SendSmsSafeAsync({request.EventType})", ex);
+        }
+    }
 
     public void CloseDrawer() => IsDrawerOpen = false;
 }

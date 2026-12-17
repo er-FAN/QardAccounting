@@ -109,7 +109,7 @@
                           ItemsSource="{Binding Rows}"
                           SelectedItem="{Binding SelectedRow}"
                           IsReadOnly="True"
-                          FrozenColumnCount="1"
+                          FrozenColumnCount="0"
                           helpers:DataGridColumnVisibilityBehavior.TableKey="MembershipFeesGrid"
                           helpers:ServerSideSortBehavior.SortCommand="{Binding SortCommand}">
                     <DataGrid.Columns>

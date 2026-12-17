@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Accounting.Core.Models;
@@ -42,6 +43,7 @@ public sealed class AccountsManagementViewModel : ObservableObject, INavigableVi
     private readonly IVirtualAccountService _virtualAccountService;
     private readonly IPartyService _partyService;
     private readonly INotificationService _notification;
+    private readonly SemaphoreSlim _queryGate = new(1, 1);
 
     private int _activeTabIndex; // 0 = Real Accounts, 1 = Virtual Accounts
     private bool _isLoading;
@@ -144,7 +146,7 @@ public sealed class AccountsManagementViewModel : ObservableObject, INavigableVi
         set
         {
             if (SetProperty(ref _realSearchText, value))
-                _ = LoadRealAccountsAsync();
+                _ = RunSafeReloadAsync(LoadRealAccountsAsync);
         }
     }
 
@@ -154,7 +156,7 @@ public sealed class AccountsManagementViewModel : ObservableObject, INavigableVi
         set
         {
             if (SetProperty(ref _showInactiveReal, value))
-                _ = LoadRealAccountsAsync();
+                _ = RunSafeReloadAsync(LoadRealAccountsAsync);
         }
     }
 
@@ -164,7 +166,7 @@ public sealed class AccountsManagementViewModel : ObservableObject, INavigableVi
         set
         {
             if (SetProperty(ref _virtualSearchText, value))
-                _ = LoadVirtualAccountsAsync();
+                _ = RunSafeReloadAsync(LoadVirtualAccountsAsync);
         }
     }
 
@@ -174,7 +176,7 @@ public sealed class AccountsManagementViewModel : ObservableObject, INavigableVi
         set
         {
             if (SetProperty(ref _showInactiveVirtual, value))
-                _ = LoadVirtualAccountsAsync();
+                _ = RunSafeReloadAsync(LoadVirtualAccountsAsync);
         }
     }
 
@@ -222,8 +224,27 @@ public sealed class AccountsManagementViewModel : ObservableObject, INavigableVi
         set => SetProperty(ref _selectedVirtualOwnerOption, value);
     }
 
+    private async Task RunSafeReloadAsync(Func<Task> action)
+    {
+        await _queryGate.WaitAsync();
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            App.LogException("AccountsManagementViewModel.RunSafeReloadAsync", ex);
+            _notification.ShowError($"خطا در بارگذاری حساب‌ها: {ex.InnerException?.Message ?? ex.Message}");
+        }
+        finally
+        {
+            _queryGate.Release();
+        }
+    }
+
     public async Task LoadAsync()
     {
+        await _queryGate.WaitAsync();
         IsLoading = true;
         try
         {
@@ -234,6 +255,7 @@ public sealed class AccountsManagementViewModel : ObservableObject, INavigableVi
         finally
         {
             IsLoading = false;
+            _queryGate.Release();
         }
     }
 

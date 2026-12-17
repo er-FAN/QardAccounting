@@ -107,7 +107,7 @@
                                       ItemsSource="{Binding JournalEntries}"
                                       SelectedItem="{Binding SelectedJournalEntry}"
                                       IsReadOnly="True"
-                                      FrozenColumnCount="1"
+                                      FrozenColumnCount="0"
                                       helpers:DataGridColumnVisibilityBehavior.TableKey="JournalEntriesGrid"
                                       helpers:ServerSideSortBehavior.SortCommand="{Binding SortJournalCommand}">
                                 <DataGrid.Columns>
@@ -214,7 +214,7 @@
                                       Style="{StaticResource EnterpriseDataGridStyle}"
                                       ItemsSource="{Binding VirtualLedgerEntries}"
                                       IsReadOnly="True"
-                                      FrozenColumnCount="1"
+                                      FrozenColumnCount="0"
                                       helpers:DataGridColumnVisibilityBehavior.TableKey="VirtualLedgerGrid"
                                       helpers:ServerSideSortBehavior.SortCommand="{Binding SortLedgerCommand}">
                                 <DataGrid.Columns>

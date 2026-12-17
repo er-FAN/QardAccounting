@@ -95,6 +95,7 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
     private readonly IFundContextService _fundContext;
     private readonly IReportExportService _exportService;
     private readonly ITableColumnPreferencesService _columnPrefs;
+    private readonly IAuthService _authService;
     private readonly INotificationService _notification;
 
     private bool _isLoading;
@@ -118,6 +119,12 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
     private string _databasePath;
     private TablePreferenceConfigItem? _selectedTableConfig;
 
+    private string _currentUsername = string.Empty;
+    private string _newUsername = string.Empty;
+    private string _currentPassword = string.Empty;
+    private string _newPassword = string.Empty;
+    private string _confirmNewPassword = string.Empty;
+
     public ReportsAndSettingsViewModel(
         IAccountingQueryService queryService,
         IRealAccountService realAccountService,
@@ -126,6 +133,7 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
         IFundContextService fundContext,
         IReportExportService exportService,
         ITableColumnPreferencesService columnPrefs,
+        IAuthService authService,
         INotificationService notification)
     {
         _queryService = queryService;
@@ -135,6 +143,7 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
         _fundContext = fundContext;
         _exportService = exportService;
         _columnPrefs = columnPrefs;
+        _authService = authService;
         _notification = notification;
 
         _fundName = fundContext.FundName;
@@ -159,7 +168,10 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
         ApplySummaryToAllTablesCommand = new RelayCommand(ApplySummaryToAllTables);
         ShowAllToAllTablesCommand = new RelayCommand(ShowAllToAllTables);
         SaveColumnPreferencesCommand = new RelayCommand(SaveColumnPreferences);
+        ChangeCredentialsCommand = new AsyncRelayCommand(ChangeCredentialsAsync, onError: ex => _notification.ShowError(ex.Message));
     }
+
+    public event Action? CredentialsUpdated;
 
     public string SectionTitle => "گزارش‌های مالی و تنظیمات صندوق";
 
@@ -178,6 +190,7 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
     public ICommand ApplySummaryToAllTablesCommand { get; }
     public ICommand ShowAllToAllTablesCommand { get; }
     public ICommand SaveColumnPreferencesCommand { get; }
+    public ICommand ChangeCredentialsCommand { get; }
 
     public bool IsLoading { get => _isLoading; private set => SetProperty(ref _isLoading, value); }
     public decimal TotalRealBalance { get => _totalRealBalance; private set => SetProperty(ref _totalRealBalance, value); }
@@ -197,6 +210,12 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
     public int DefaultInstallmentCount { get => _defaultInstallmentCount; set => SetProperty(ref _defaultInstallmentCount, value); }
     public string DatabasePath => _databasePath;
 
+    public string CurrentUsername { get => _currentUsername; private set => SetProperty(ref _currentUsername, value); }
+    public string NewUsername { get => _newUsername; set => SetProperty(ref _newUsername, value); }
+    public string CurrentPassword { get => _currentPassword; set => SetProperty(ref _currentPassword, value); }
+    public string NewPassword { get => _newPassword; set => SetProperty(ref _newPassword, value); }
+    public string ConfirmNewPassword { get => _confirmNewPassword; set => SetProperty(ref _confirmNewPassword, value); }
+
     public TablePreferenceConfigItem? SelectedTableConfig
     {
         get => _selectedTableConfig;
@@ -209,6 +228,13 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
         try
         {
             SyncColumnConfigsFromService();
+
+            var username = await _authService.GetCurrentUsernameAsync();
+            if (!string.IsNullOrWhiteSpace(username))
+            {
+                CurrentUsername = username;
+                NewUsername = username;
+            }
 
             var fundParty = await _fundContext.GetOrCreateFundPartyAsync();
             _fundPartyId = fundParty.Id;
@@ -414,6 +440,68 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
         _fundContext.DefaultAdminFeePercent = Math.Clamp(DefaultAdminFeePercent, 0m, 10m);
         _fundContext.DefaultInstallmentCount = Math.Clamp(DefaultInstallmentCount, 1, 120);
         _notification.ShowSuccess("مشخصات موسسه و تنظیمات صندوق در پایگاه داده ذخیره شد.");
+    }
+
+    private async Task ChangeCredentialsAsync()
+    {
+        if (string.IsNullOrEmpty(CurrentPassword))
+        {
+            _notification.ShowWarning("لطفاً برای تأیید هویت، رمز عبور فعلی خود را وارد کنید.");
+            return;
+        }
+
+        var normalizedNewUsername = (NewUsername ?? string.Empty).Trim();
+        if (normalizedNewUsername.Length < 3)
+        {
+            _notification.ShowWarning("نام کاربری جدید باید حداقل ۳ کاراکتر باشد.");
+            return;
+        }
+
+        var hasNewPassword = !string.IsNullOrEmpty(NewPassword) || !string.IsNullOrEmpty(ConfirmNewPassword);
+        if (hasNewPassword)
+        {
+            if (string.IsNullOrEmpty(NewPassword) || NewPassword.Length < 6)
+            {
+                _notification.ShowWarning("رمز عبور جدید باید حداقل ۶ کاراکتر باشد.");
+                return;
+            }
+
+            if (!string.Equals(NewPassword, ConfirmNewPassword, StringComparison.Ordinal))
+            {
+                _notification.ShowWarning("رمز عبور جدید و تکرار آن با یکدیگر مطابقت ندارند.");
+                return;
+            }
+        }
+        else if (string.Equals(normalizedNewUsername, CurrentUsername, StringComparison.Ordinal))
+        {
+            _notification.ShowInfo("نام کاربری تغییر نکرده و رمز عبور جدیدی نیز وارد نشده است.");
+            return;
+        }
+
+        IsLoading = true;
+        try
+        {
+            var updated = await _authService.UpdateCredentialsAsync(
+                CurrentPassword,
+                normalizedNewUsername,
+                NewPassword,
+                ConfirmNewPassword);
+
+            CurrentUsername = updated.Username;
+            NewUsername = updated.Username;
+            CurrentPassword = string.Empty;
+            NewPassword = string.Empty;
+            ConfirmNewPassword = string.Empty;
+            CredentialsUpdated?.Invoke();
+
+            _notification.ShowSuccess(hasNewPassword
+                ? "نام کاربری و رمز عبور ورود با موفقیت تغییر کرد."
+                : "نام کاربری ورود با موفقیت تغییر کرد.");
+        }
+        finally
+        {
+            IsLoading = false;
+        }
     }
 
     private async Task EnsureSingletonsAsync()

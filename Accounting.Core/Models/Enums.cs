@@ -230,3 +230,38 @@ public enum MembershipFeeType
     /// </summary>
     SpecialContribution = 4
 }
+
+/// <summary>
+/// Delivery lifecycle state of an outbound SMS message.
+/// </summary>
+public enum SmsDeliveryStatus
+{
+    Pending = 0,
+    Queued = 1,
+    SentToOperator = 2,
+    Delivered = 3,
+    Undelivered = 4,
+    Failed = 5,
+    Skipped = 6,
+    Cancelled = 7
+}
+
+/// <summary>
+/// Business event or reminder trigger that generated an SMS notification.
+/// </summary>
+public enum SmsEventType
+{
+    Manual = 1,
+    MemberCreated = 2,
+    Deposit = 3,
+    Withdrawal = 4,
+    LoanDisbursed = 5,
+    InstallmentCollected = 6,
+    MembershipFeeCreated = 7,
+    MembershipFeeCollected = 8,
+    RealTransaction = 9,
+    InstallmentDueBeforeReminder = 10,
+    InstallmentDueDayReminder = 11,
+    MembershipFeeDueBeforeReminder = 12,
+    MembershipFeeDueDayReminder = 13
+}

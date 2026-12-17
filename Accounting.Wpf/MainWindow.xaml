@@ -34,6 +34,7 @@
         <KeyBinding Key="D5" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="4" />
         <KeyBinding Key="D6" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="5" />
         <KeyBinding Key="D7" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="6" />
+        <KeyBinding Key="D8" Modifiers="Ctrl" Command="{Binding NavigateCommand}" CommandParameter="7" />
         <KeyBinding Key="F5" Command="{Binding RefreshActiveCommand}" />
         <KeyBinding Key="Escape" Command="{Binding CloseActiveDrawerCommand}" />
     </Window.InputBindings>
@@ -59,6 +60,9 @@
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:AccountsManagementViewModel}">
             <views:AccountsManagementView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SmsPanelViewModel}">
+            <views:SmsPanelView />
         </DataTemplate>
     </Window.Resources>
 
@@ -150,7 +154,7 @@
                             BorderThickness="0,1,0,0">
                         <StackPanel>
                             <TextBlock Text="میانبرهای صفحه‌کلید:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4" />
-                            <TextBlock Text="کنترل+۱ تا ۷: جابجایی بخش‌ها • کنترل+ف: جستجو" Foreground="{StaticResource SidebarMutedBrush}" FontSize="10.5" TextWrapping="Wrap" />
+                            <TextBlock Text="کنترل+۱ تا ۸: جابجایی بخش‌ها • کنترل+ف: جستجو" Foreground="{StaticResource SidebarMutedBrush}" FontSize="10.5" TextWrapping="Wrap" />
                             <TextBlock Text="کنترل+ن: ثبت جدید • اف۵: بروزرسانی • اسکیپ: بستن پنل" Foreground="{StaticResource SidebarMutedBrush}" FontSize="10.5" Margin="0,3,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
@@ -203,6 +207,9 @@
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding IconKey}" Value="IconAccounts">
                                                             <Setter Property="Data" Value="{StaticResource IconAccounts}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IconKey}" Value="IconSms">
+                                                            <Setter Property="Data" Value="{StaticResource IconSms}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
