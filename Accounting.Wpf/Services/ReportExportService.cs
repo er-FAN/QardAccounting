@@ -130,7 +130,7 @@ public sealed class ReportExportService : IReportExportService
             <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
                       xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
               <sheets>
-                <sheet name="Report" sheetId="1" r:id="rId1"/>
+                <sheet name="گزارش" sheetId="1" r:id="rId1"/>
               </sheets>
             </workbook>
             """);
@@ -389,10 +389,11 @@ public sealed class ReportExportService : IReportExportService
 
         var printButton = new Button
         {
-            Content = "چاپ / خروجی PDF",
+            Content = "چاپ / خروجی پی‌دی‌اف",
             Padding = new Thickness(16, 8, 16, 8),
             Margin = new Thickness(12),
-            HorizontalAlignment = HorizontalAlignment.Left
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Style = Application.Current?.TryFindResource("PrimaryButtonStyle") as Style
         };
         printButton.Click += (_, _) =>
         {

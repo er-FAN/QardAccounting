@@ -3,45 +3,52 @@
 
     <FontFamily x:Key="PrimaryPersianFont">Vazirmatn, IRANSansX, Vazir, Segoe UI, Tahoma</FontFamily>
 
+    <!-- Level 1: Screen Display Title -->
     <Style x:Key="PageTitleStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource PrimaryPersianFont}" />
-        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontSize" Value="21" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
     </Style>
 
+    <!-- Level 2: Card & Section Headings -->
     <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource PrimaryPersianFont}" />
-        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontSize" Value="14.5" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
     </Style>
 
+    <!-- Form Field Label -->
     <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource PrimaryPersianFont}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-        <Setter Property="Margin" Value="0,0,0,5" />
+        <Setter Property="Margin" Value="0,0,0,6" />
     </Style>
 
+    <!-- Supporting Caption / Subtitle -->
     <Style x:Key="MutedCaptionStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource PrimaryPersianFont}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
     </Style>
 
+    <!-- Tabular Numeric Money Alignment (RTL-safe: digits stay LTR while unit stays at Persian End/Left) -->
     <Style x:Key="TabularMoneyTextStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource PrimaryPersianFont}" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FlowDirection" Value="LeftToRight" />
-        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="FlowDirection" Value="RightToLeft" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="TextAlignment" Value="Left" />
     </Style>
 
+    <!-- KPI Headline Figure -->
     <Style x:Key="KpiValueTextStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource PrimaryPersianFont}" />
-        <Setter Property="FontSize" Value="21" />
+        <Setter Property="FontSize" Value="20" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />

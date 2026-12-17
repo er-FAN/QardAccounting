@@ -5,23 +5,33 @@
              FlowDirection="RightToLeft">
     <Grid>
         <DockPanel Margin="24,20">
-            <!-- Header -->
-            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
-                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+            <!-- Header (Grid: Title on Start/Right, Actions on End/Left) -->
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding SectionTitle}" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="تعریف و مدیریت حساب‌های بانکی/نقدی (واقعی) و سرفصل‌های دفتر کل و پس‌انداز (مجازی)" Style="{StaticResource MutedCaptionStyle}" Margin="0,4,0,0" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Style="{StaticResource SecondaryButtonStyle}"
                             Command="{Binding RefreshCommand}"
                             Margin="0,0,8,0"
-                            ToolTip="بروزرسانی لیست حساب‌ها (F5)">
+                            ToolTip="بروزرسانی لیست حساب‌ها (کلید اف۵)">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconRefresh}" Width="14" Height="14" Stretch="Uniform" Fill="{StaticResource TextSecondaryBrush}" Margin="0,0,6,0" />
+                            <Path Data="{StaticResource IconRefresh}" FlowDirection="LeftToRight" Width="14" Height="14" Stretch="Uniform" Fill="{StaticResource TextSecondaryBrush}" Margin="0,0,6,0" />
                             <TextBlock Text="بروزرسانی" />
                         </StackPanel>
                     </Button>
-                    <Button Style="{StaticResource SecondaryButtonStyle}"
+                    <Button Style="{StaticResource TonalButtonStyle}"
                             Command="{Binding OpenNewVirtualDrawerCommand}"
                             Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconAdd}" Width="14" Height="14" Stretch="Uniform" Fill="{StaticResource BrandPrimaryBrush}" Margin="0,0,6,0" />
+                            <Path Data="{StaticResource IconAdd}" FlowDirection="LeftToRight" Width="14" Height="14" Stretch="Uniform" Fill="{StaticResource OnSecondaryContainerBrush}" Margin="0,0,6,0" />
                             <TextBlock Text="ایجاد حساب مجازی" />
                         </StackPanel>
                     </Button>
@@ -29,45 +39,33 @@
                             Command="{Binding OpenNewRealDrawerCommand}"
                             ToolTip="ایجاد حساب واقعی جدید">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconAdd}" Width="14" Height="14" Stretch="Uniform" Fill="White" Margin="0,0,6,0" />
+                            <Path Data="{StaticResource IconAdd}" FlowDirection="LeftToRight" Width="14" Height="14" Stretch="Uniform" Fill="White" Margin="0,0,6,0" />
                             <TextBlock Text="ایجاد حساب واقعی (بانکی / نقدی)" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
+            </Grid>
 
-                <StackPanel>
-                    <TextBlock Text="{Binding SectionTitle}" Style="{StaticResource PageTitleStyle}" />
-                    <TextBlock Text="تعریف و مدیریت حساب‌های بانکی/نقدی (واقعی) و سرفصل‌های دفتر کل و پس‌انداز (مجازی)" Style="{StaticResource MutedCaptionStyle}" Margin="0,3,0,0" />
-                </StackPanel>
-            </DockPanel>
-
-            <!-- Tabs: Real Accounts vs Virtual Accounts -->
-            <TabControl SelectedIndex="{Binding ActiveTabIndex}" Background="Transparent" BorderThickness="0">
+            <!-- Tabs: Real Accounts vs Virtual Accounts (Implicit M3 TabControl Style) -->
+            <TabControl SelectedIndex="{Binding ActiveTabIndex}">
                 <!-- TAB 1: Real Accounts -->
-                <TabItem Header="حساب‌های واقعی (بانکی، کارت و صندوق نقدی)" FontFamily="{StaticResource PrimaryPersianFont}" FontSize="13" FontWeight="SemiBold" Padding="14,7">
-                    <DockPanel Margin="0,10,0,0">
-                        <!-- Summary & Filter Bar -->
+                <TabItem Header="حساب‌های واقعی (بانکی، کارت و صندوق نقدی)">
+                    <DockPanel Margin="0,12,0,0">
+                        <!-- Summary & Filter Bar (Grid: Metrics on Start/Right, Search/Filter on End/Left) -->
                         <Border DockPanel.Dock="Top"
                                 Background="{StaticResource BrandSoftSurfaceBrush}"
-                                BorderBrush="#99F6E4"
+                                BorderBrush="{StaticResource BrandTintBrush}"
                                 BorderThickness="1"
-                                CornerRadius="8"
-                                Padding="14,10"
-                                Margin="0,0,0,10">
-                            <DockPanel>
-                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBox Width="230"
-                                             Style="{StaticResource FluentTextBoxStyle}"
-                                             Text="{Binding RealSearchText, UpdateSourceTrigger=PropertyChanged}"
-                                             ToolTip="جستجو در عنوان، بانک یا شماره حساب"
-                                             Margin="0,0,12,0" />
-                                    <CheckBox Content="نمایش حساب‌های غیرفعال"
-                                              IsChecked="{Binding ShowInactiveReal}"
-                                              VerticalAlignment="Center"
-                                              FontSize="12.5" />
-                                </StackPanel>
+                                CornerRadius="10"
+                                Padding="16,11"
+                                Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
 
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,22,0">
                                         <Run Text="تعداد حساب فعال:" />
                                         <Run Text="{Binding ActiveRealCount, Mode=OneWay}" FontWeight="Bold" Foreground="{StaticResource BrandPrimaryBrush}" />
@@ -77,93 +75,102 @@
                                         <Run Text="{Binding TotalRealBalance, Converter={StaticResource RialConverter}, ConverterParameter=unit, Mode=OneWay}" FontWeight="Bold" Foreground="{StaticResource SuccessTextBrush}" />
                                     </TextBlock>
                                 </StackPanel>
-                            </DockPanel>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBox Width="230"
+                                             Style="{StaticResource FluentTextBoxStyle}"
+                                             Text="{Binding RealSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="جستجو در عنوان، بانک یا شماره حساب"
+                                             Margin="0,0,14,0" />
+                                    <CheckBox Content="نمایش حساب‌های غیرفعال"
+                                              IsChecked="{Binding ShowInactiveReal}"
+                                              VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Grid>
                         </Border>
 
-                        <!-- Real Accounts DataGrid -->
-                        <DataGrid Style="{StaticResource EnterpriseDataGridStyle}"
-                                  ItemsSource="{Binding RealAccounts}"
-                                  IsReadOnly="True"
-                                  FrozenColumnCount="1">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="عنوان حساب" Binding="{Binding Title}" Width="210" FontWeight="SemiBold" />
-                                <DataGridTextColumn Header="نام بانک / محل نگهداری" Binding="{Binding BankName}" Width="150" />
-                                <DataGridTextColumn Header="شماره حساب / کارت / شبا" Binding="{Binding AccountOrCardNumber}" Width="195" />
-                                <DataGridTemplateColumn Header="موجودی فعلی (ریال)" Width="165">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding CurrentBalance, Converter={StaticResource RialConverter}}"
-                                                       Style="{StaticResource TabularMoneyTextStyle}"
-                                                       Foreground="{StaticResource BrandPrimaryBrush}" />
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="تاریخ ایجاد" Binding="{Binding CreatedAtUtc, Converter={StaticResource PersianDateConverter}}" Width="110" />
-                                <DataGridTemplateColumn Header="وضعیت" Width="90">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Border Background="{Binding IsActive, Converter={StaticResource StatusBgConverter}}"
-                                                    CornerRadius="5" Padding="8,3" HorizontalAlignment="Center">
-                                                <TextBlock Text="{Binding IsActive, Converter={StaticResource ActiveTextConverter}}"
-                                                           Foreground="{Binding IsActive, Converter={StaticResource StatusFgConverter}}"
-                                                           FontSize="11.5" FontWeight="SemiBold" />
-                                            </Border>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="عملیات" Width="*">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                                <Button Content="ویرایش"
-                                                        Style="{StaticResource SecondaryButtonStyle}"
-                                                        Padding="10,4" Margin="0,0,6,0" FontSize="11.5"
-                                                        Command="{Binding DataContext.OpenEditRealDrawerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                        CommandParameter="{Binding}" />
-                                                <Button Content="فعال / غیرفعال"
-                                                        Style="{StaticResource ToolbarGhostButtonStyle}"
-                                                        Padding="10,4" FontSize="11.5"
-                                                        Command="{Binding DataContext.ToggleRealActiveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                        CommandParameter="{Binding}" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
+                        <!-- Real Accounts DataGrid + Empty State -->
+                        <Grid>
+                            <DataGrid x:Name="RealAccountsGrid"
+                                      Style="{StaticResource EnterpriseDataGridStyle}"
+                                      ItemsSource="{Binding RealAccounts}"
+                                      IsReadOnly="True"
+                                      FrozenColumnCount="1">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="عنوان حساب" Binding="{Binding Title}" Width="210" FontWeight="SemiBold" />
+                                    <DataGridTextColumn Header="نام بانک / محل نگهداری" Binding="{Binding BankName}" Width="150" />
+                                    <DataGridTextColumn Header="شماره حساب / کارت / شبا" Binding="{Binding AccountOrCardNumber}" Width="195" />
+                                    <DataGridTemplateColumn Header="موجودی فعلی (ریال)" Width="165">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding CurrentBalance, Converter={StaticResource RialConverter}}"
+                                                           Style="{StaticResource TabularMoneyTextStyle}"
+                                                           Foreground="{StaticResource BrandPrimaryBrush}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="تاریخ ایجاد" Binding="{Binding CreatedAtUtc, Converter={StaticResource PersianDateConverter}}" Width="110" />
+                                    <DataGridTemplateColumn Header="وضعیت" Width="92">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{Binding IsActive, Converter={StaticResource StatusBgConverter}}"
+                                                        CornerRadius="6" Padding="9,3" HorizontalAlignment="Center">
+                                                    <TextBlock Text="{Binding IsActive, Converter={StaticResource ActiveTextConverter}}"
+                                                               Foreground="{Binding IsActive, Converter={StaticResource StatusFgConverter}}"
+                                                               FontSize="11.5" FontWeight="SemiBold" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="عملیات" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                    <Button Content="ویرایش"
+                                                            Style="{StaticResource SecondaryButtonStyle}"
+                                                            MinHeight="28" Padding="10,3" Margin="0,0,6,0" FontSize="11.5"
+                                                            Command="{Binding DataContext.OpenEditRealDrawerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Content="فعال / غیرفعال"
+                                                            Style="{StaticResource ToolbarGhostButtonStyle}"
+                                                            Padding="10,4" FontSize="11.5"
+                                                            Command="{Binding DataContext.ToggleRealActiveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <Border Background="{StaticResource SurfaceContainerLowBrush}"
+                                    Margin="1,45,1,1"
+                                    Padding="24"
+                                    IsHitTestVisible="False"
+                                    Visibility="{Binding HasItems, ElementName=RealAccountsGrid, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
+                                <TextBlock Text="هیچ حساب واقعی (بانکی یا نقدی) با شرایط جستجو یافت نشد."
+                                           Style="{StaticResource MutedCaptionStyle}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
                     </DockPanel>
                 </TabItem>
 
                 <!-- TAB 2: Virtual Accounts -->
-                <TabItem Header="حساب‌های مجازی و سرفصل‌های دفتر کل" FontFamily="{StaticResource PrimaryPersianFont}" FontSize="13" FontWeight="SemiBold" Padding="14,7">
-                    <DockPanel Margin="0,10,0,0">
+                <TabItem Header="حساب‌های مجازی و سرفصل‌های دفتر کل">
+                    <DockPanel Margin="0,12,0,0">
                         <!-- Summary & Filter Bar -->
                         <Border DockPanel.Dock="Top"
-                                Background="{StaticResource SurfaceSubtleBrush}"
-                                BorderBrush="{StaticResource BorderSubtleBrush}"
-                                BorderThickness="1"
-                                CornerRadius="8"
-                                Padding="14,10"
-                                Margin="0,0,0,10">
-                            <DockPanel>
-                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBox Width="210"
-                                             Style="{StaticResource FluentTextBoxStyle}"
-                                             Text="{Binding VirtualSearchText, UpdateSourceTrigger=PropertyChanged}"
-                                             ToolTip="جستجو در عنوان حساب مجازی"
-                                             Margin="0,0,10,0" />
-                                    <CheckBox Content="نمایش غیرفعال‌ها"
-                                              IsChecked="{Binding ShowInactiveVirtual}"
-                                              VerticalAlignment="Center"
-                                              FontSize="12.5"
-                                              Margin="0,0,12,0" />
-                                    <Button Style="{StaticResource SecondaryButtonStyle}"
-                                            Content="تکمیل سرفصل‌های پایه"
-                                            Command="{Binding EnsureSingletonsCommand}"
-                                            Padding="10,6" />
-                                </StackPanel>
+                                Style="{StaticResource TonalCardBorderStyle}"
+                                Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
 
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,22,0">
                                         <Run Text="حساب‌های مجازی فعال:" />
                                         <Run Text="{Binding ActiveVirtualCount, Mode=OneWay}" FontWeight="Bold" Foreground="{StaticResource BrandPrimaryBrush}" />
@@ -173,59 +180,89 @@
                                         <Run Text="{Binding TotalVirtualBalance, Converter={StaticResource RialConverter}, ConverterParameter=unit, Mode=OneWay}" FontWeight="Bold" />
                                     </TextBlock>
                                 </StackPanel>
-                            </DockPanel>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBox Width="210"
+                                             Style="{StaticResource FluentTextBoxStyle}"
+                                             Text="{Binding VirtualSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="جستجو در عنوان حساب مجازی"
+                                             Margin="0,0,12,0" />
+                                    <CheckBox Content="نمایش غیرفعال‌ها"
+                                              IsChecked="{Binding ShowInactiveVirtual}"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,14,0" />
+                                    <Button Style="{StaticResource TonalButtonStyle}"
+                                            Content="تکمیل سرفصل‌های پایه"
+                                            Command="{Binding EnsureSingletonsCommand}"
+                                            MinHeight="32" Padding="12,5" />
+                                </StackPanel>
+                            </Grid>
                         </Border>
 
-                        <!-- Virtual Accounts DataGrid -->
-                        <DataGrid Style="{StaticResource EnterpriseDataGridStyle}"
-                                  ItemsSource="{Binding VirtualAccounts}"
-                                  IsReadOnly="True"
-                                  FrozenColumnCount="1">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="عنوان حساب مجازی / سرفصل" Binding="{Binding Account.Title}" Width="220" FontWeight="SemiBold" />
-                                <DataGridTextColumn Header="نوع حساب" Binding="{Binding AccountTypeDisplay}" Width="190" />
-                                <DataGridTextColumn Header="مالک / طرف حساب" Binding="{Binding OwnerDisplayName}" Width="165" />
-                                <DataGridTemplateColumn Header="مانده (ریال)" Width="155">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding Account.Balance, Converter={StaticResource RialConverter}}"
-                                                       Style="{StaticResource TabularMoneyTextStyle}" />
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="تاریخ ایجاد" Binding="{Binding Account.CreatedAtUtc, Converter={StaticResource PersianDateConverter}}" Width="105" />
-                                <DataGridTemplateColumn Header="وضعیت" Width="85">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Border Background="{Binding Account.IsActive, Converter={StaticResource StatusBgConverter}}"
-                                                    CornerRadius="5" Padding="8,3" HorizontalAlignment="Center">
-                                                <TextBlock Text="{Binding Account.IsActive, Converter={StaticResource ActiveTextConverter}}"
-                                                           Foreground="{Binding Account.IsActive, Converter={StaticResource StatusFgConverter}}"
-                                                           FontSize="11.5" FontWeight="SemiBold" />
-                                            </Border>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="عملیات" Width="*">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                                <Button Content="ویرایش عنوان"
-                                                        Style="{StaticResource SecondaryButtonStyle}"
-                                                        Padding="10,4" Margin="0,0,6,0" FontSize="11.5"
-                                                        Command="{Binding DataContext.OpenEditVirtualDrawerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                        CommandParameter="{Binding}" />
-                                                <Button Content="فعال / غیرفعال"
-                                                        Style="{StaticResource ToolbarGhostButtonStyle}"
-                                                        Padding="10,4" FontSize="11.5"
-                                                        Command="{Binding DataContext.ToggleVirtualActiveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                        CommandParameter="{Binding}" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
+                        <!-- Virtual Accounts DataGrid + Empty State -->
+                        <Grid>
+                            <DataGrid x:Name="VirtualAccountsGrid"
+                                      Style="{StaticResource EnterpriseDataGridStyle}"
+                                      ItemsSource="{Binding VirtualAccounts}"
+                                      IsReadOnly="True"
+                                      FrozenColumnCount="1">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="عنوان حساب مجازی / سرفصل" Binding="{Binding Account.Title}" Width="220" FontWeight="SemiBold" />
+                                    <DataGridTextColumn Header="نوع حساب" Binding="{Binding AccountTypeDisplay}" Width="190" />
+                                    <DataGridTextColumn Header="مالک / طرف حساب" Binding="{Binding OwnerDisplayName}" Width="165" />
+                                    <DataGridTemplateColumn Header="مانده (ریال)" Width="155">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Account.Balance, Converter={StaticResource RialConverter}}"
+                                                           Style="{StaticResource TabularMoneyTextStyle}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="تاریخ ایجاد" Binding="{Binding Account.CreatedAtUtc, Converter={StaticResource PersianDateConverter}}" Width="105" />
+                                    <DataGridTemplateColumn Header="وضعیت" Width="88">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{Binding Account.IsActive, Converter={StaticResource StatusBgConverter}}"
+                                                        CornerRadius="6" Padding="9,3" HorizontalAlignment="Center">
+                                                    <TextBlock Text="{Binding Account.IsActive, Converter={StaticResource ActiveTextConverter}}"
+                                                               Foreground="{Binding Account.IsActive, Converter={StaticResource StatusFgConverter}}"
+                                                               FontSize="11.5" FontWeight="SemiBold" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="عملیات" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                    <Button Content="ویرایش عنوان"
+                                                            Style="{StaticResource SecondaryButtonStyle}"
+                                                            MinHeight="28" Padding="10,3" Margin="0,0,6,0" FontSize="11.5"
+                                                            Command="{Binding DataContext.OpenEditVirtualDrawerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Content="فعال / غیرفعال"
+                                                            Style="{StaticResource ToolbarGhostButtonStyle}"
+                                                            Padding="10,4" FontSize="11.5"
+                                                            Command="{Binding DataContext.ToggleVirtualActiveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <Border Background="{StaticResource SurfaceContainerLowBrush}"
+                                    Margin="1,45,1,1"
+                                    Padding="24"
+                                    IsHitTestVisible="False"
+                                    Visibility="{Binding HasItems, ElementName=VirtualAccountsGrid, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
+                                <TextBlock Text="هیچ حساب مجازی یا سرفصلی با شرایط جستجو یافت نشد."
+                                           Style="{StaticResource MutedCaptionStyle}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
                     </DockPanel>
                 </TabItem>
             </TabControl>
@@ -242,13 +279,13 @@
                     <!-- Mode 0: Create / Edit Real Account -->
                     <StackPanel Visibility="{Binding IsRealDrawerMode, Converter={StaticResource BoolToVis}}">
                         <Border Background="{StaticResource BrandSoftSurfaceBrush}"
-                                BorderBrush="#99F6E4"
+                                BorderBrush="{StaticResource BrandTintBrush}"
                                 BorderThickness="1"
                                 CornerRadius="8"
                                 Padding="12,9"
                                 Margin="0,0,0,14">
                             <TextBlock Text="موجودی اولیه حساب‌های واقعی هنگام ساخت صفر است و از طریق ثبت تراکنش ورودی (واریز به صندوق) افزایش می‌یابد."
-                                       Foreground="{StaticResource BrandPrimaryPressedBrush}"
+                                       Foreground="{StaticResource OnPrimaryContainerBrush}"
                                        FontSize="12"
                                        TextWrapping="Wrap" />
                         </Border>
@@ -278,12 +315,7 @@
 
                     <!-- Mode 1: Create / Edit Virtual Account -->
                     <StackPanel Visibility="{Binding IsVirtualDrawerMode, Converter={StaticResource BoolToVis}}">
-                        <Border Background="{StaticResource SurfaceSubtleBrush}"
-                                BorderBrush="{StaticResource BorderSubtleBrush}"
-                                BorderThickness="1"
-                                CornerRadius="8"
-                                Padding="12,9"
-                                Margin="0,0,0,14">
+                        <Border Style="{StaticResource TonalCardBorderStyle}" Margin="0,0,0,14">
                             <TextBlock Text="حساب‌های مجازی برای دسته‌بندی منطقی مانده وجوه صندوق (مانند سرفصل سرمایه، درآمد کارمزد، هزینه یا پس‌انداز اعضا) استفاده می‌شوند."
                                        Foreground="{StaticResource TextSecondaryBrush}"
                                        FontSize="12"

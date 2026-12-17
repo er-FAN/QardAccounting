@@ -812,8 +812,8 @@ public sealed class LoansAndInstallmentsViewModel : ObservableObject, INavigable
 
         var scopeLabel = allFiltered ? "تمام نتایج فیلترشده از بک‌اند" : $"صفحه {Pagination.PageNumber} از {Pagination.TotalPages}";
         var ext = isXlsx ? ".xlsx" : ".csv";
-        var filter = isXlsx ? "Excel Workbook (*.xlsx)|*.xlsx" : "CSV UTF-8 (*.csv)|*.csv";
-        var path = ExportDialogHelper.PromptSavePath($"QardLoans_{DateTime.Now:yyyyMMdd_HHmm}", ext, filter);
+        var filter = isXlsx ? "فایل اکسل (*.xlsx)|*.xlsx" : "فایل متنی فارسی (*.csv)|*.csv";
+        var path = ExportDialogHelper.PromptSavePath($"گزارش_وام_و_اقساط_{DateTime.Now:yyyyMMdd_HHmm}", ext, filter);
         if (string.IsNullOrWhiteSpace(path)) return;
 
         var options = new ReportExportOptions("گزارش وام‌ها و اقساط صندوق", scopeLabel, FilterBar.GetActiveSummaries());

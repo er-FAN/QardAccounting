@@ -6,58 +6,67 @@
              FlowDirection="RightToLeft">
     <Grid>
         <DockPanel Margin="24,20">
-            <!-- Header + Export + Primary Action -->
-            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Style="{StaticResource SecondaryButtonStyle}"
-                            Command="{Binding ExportCurrentPageXlsxCommand}"
-                            Content="اکسل صفحه فعلی"
-                            Margin="0,0,6,0" />
-                    <Button Style="{StaticResource SecondaryButtonStyle}"
-                            Command="{Binding ExportAllFilteredXlsxCommand}"
-                            Content="اکسل کل نتایج فیلتر"
-                            Margin="0,0,6,0" />
-                    <Button Style="{StaticResource SecondaryButtonStyle}"
-                            Command="{Binding ExportAllFilteredCsvCommand}"
-                            Content="CSV"
-                            Margin="0,0,6,0" />
-                    <Button Style="{StaticResource SecondaryButtonStyle}"
-                            Command="{Binding PrintReportCommand}"
-                            Margin="0,0,10,0"
-                            ToolTip="چاپ دفتر اسناد">
-                        <Path Data="{StaticResource IconPrint}" Width="15" Height="15" Stretch="Uniform" Fill="{StaticResource TextSecondaryBrush}" />
-                    </Button>
+            <!-- Header + Grouped Exports + Primary Action -->
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding SectionTitle}" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="بررسی اسناد واقعی، تخصیص مبالغ معلق، دفتر کل/معین و ثبت سریع سند چندردیفی با تراز بدهکار/بستانکار" Style="{StaticResource MutedCaptionStyle}" Margin="0,4,0,0" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Style="{StaticResource ToolbarGroupBorderStyle}" Margin="0,0,10,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Style="{StaticResource ToolbarGhostButtonStyle}"
+                                    Command="{Binding ExportCurrentPageXlsxCommand}"
+                                    Content="اکسل صفحه فعلی" />
+                            <Border Width="1" Height="18" Background="{StaticResource BorderSubtleBrush}" Margin="2,0" />
+                            <Button Style="{StaticResource ToolbarGhostButtonStyle}"
+                                    Command="{Binding ExportAllFilteredXlsxCommand}"
+                                    Content="اکسل کل نتایج" />
+                            <Border Width="1" Height="18" Background="{StaticResource BorderSubtleBrush}" Margin="2,0" />
+                            <Button Style="{StaticResource ToolbarGhostButtonStyle}"
+                                    Command="{Binding ExportAllFilteredCsvCommand}"
+                                    Content="فایل متنی (سی‌اس‌وی)" />
+                            <Border Width="1" Height="18" Background="{StaticResource BorderSubtleBrush}" Margin="2,0" />
+                            <Button Style="{StaticResource ToolbarGhostButtonStyle}"
+                                    Command="{Binding PrintReportCommand}"
+                                    ToolTip="چاپ دفتر اسناد">
+                                <Path Data="{StaticResource IconPrint}" FlowDirection="LeftToRight" Width="15" Height="15" Stretch="Uniform" Fill="{StaticResource TextSecondaryBrush}" />
+                            </Button>
+                        </StackPanel>
+                    </Border>
+
                     <Button Style="{StaticResource PrimaryButtonStyle}"
                             Command="{Binding OpenNewRealTxDrawerCommand}"
-                            ToolTip="ثبت تراکنش واقعی (Ctrl+N)">
+                            ToolTip="ثبت تراکنش واقعی (کلید کنترل+ن)">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconAdd}" Width="14" Height="14" Stretch="Uniform" Fill="White" Margin="0,0,6,0" />
+                            <Path Data="{StaticResource IconAdd}" FlowDirection="LeftToRight" Width="14" Height="14" Stretch="Uniform" Fill="White" Margin="0,0,6,0" />
                             <TextBlock Text="ثبت تراکنش واقعی" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
+            </Grid>
 
-                <StackPanel>
-                    <TextBlock Text="{Binding SectionTitle}" Style="{StaticResource PageTitleStyle}" />
-                    <TextBlock Text="بررسی اسناد واقعی، تخصیص مبالغ معلق، دفتر کل/معین و ثبت سریع سند چندردیفی با تراز بدهکار/بستانکار" Style="{StaticResource MutedCaptionStyle}" Margin="0,3,0,0" />
-                </StackPanel>
-            </DockPanel>
-
-            <!-- 3 Workspace Tabs -->
-            <TabControl SelectedIndex="{Binding ActiveTabIndex}" Background="Transparent" BorderThickness="0">
+            <!-- 3 Workspace Tabs (Implicit M3 TabControl Style) -->
+            <TabControl SelectedIndex="{Binding ActiveTabIndex}">
                 <!-- TAB 1: Real Transactions Journal -->
-                <TabItem Header="دفتر اسناد و تراکنش‌های واقعی" FontFamily="{StaticResource PrimaryPersianFont}" FontSize="13" FontWeight="SemiBold" Padding="14,7">
-                    <DockPanel Margin="0,10,0,0">
+                <TabItem Header="دفتر اسناد و تراکنش‌های واقعی">
+                    <DockPanel Margin="0,12,0,0">
                         <controls:AdvancedFilterBar x:Name="JournalFilterControl"
                                                     DockPanel.Dock="Top"
                                                     DataContext="{Binding JournalFilterBar}" />
 
                         <Border DockPanel.Dock="Top"
                                 Background="{StaticResource BrandSoftSurfaceBrush}"
-                                BorderBrush="#99F6E4"
+                                BorderBrush="{StaticResource BrandTintBrush}"
                                 BorderThickness="1"
-                                CornerRadius="8"
-                                Padding="14,9"
+                                CornerRadius="10"
+                                Padding="16,10"
                                 Margin="0,0,0,10">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,22,0">
@@ -77,82 +86,96 @@
 
                         <controls:PaginationControl DockPanel.Dock="Bottom" DataContext="{Binding JournalPagination}" />
 
-                        <DataGrid Style="{StaticResource EnterpriseDataGridStyle}"
-                                  ItemsSource="{Binding JournalEntries}"
-                                  SelectedItem="{Binding SelectedJournalEntry}"
-                                  IsReadOnly="True"
-                                  FrozenColumnCount="1"
-                                  helpers:ServerSideSortBehavior.SortCommand="{Binding SortJournalCommand}">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="شماره سند" Binding="{Binding DocumentCode}" SortMemberPath="DocumentCode" Width="92" FontWeight="Bold" />
-                                <DataGridTextColumn Header="تاریخ ثبت" Binding="{Binding OccurredAtUtc, Converter={StaticResource PersianDateConverter}, ConverterParameter=time}" SortMemberPath="OccurredAtUtc" Width="120" />
-                                <DataGridTextColumn Header="نوع عملیات" Binding="{Binding DirectionDisplay}" SortMemberPath="Direction" Width="140" />
-                                <DataGridTextColumn Header="طرف مبدأ" Binding="{Binding SourcePartyName}" SortMemberPath="SourcePartyName" Width="140" />
-                                <DataGridTextColumn Header="طرف مقصد" Binding="{Binding DestinationPartyName}" SortMemberPath="DestinationPartyName" Width="140" />
-                                <DataGridTextColumn Header="حساب مبدأ" Binding="{Binding SourceRealAccountTitle}" Width="125" />
-                                <DataGridTextColumn Header="حساب مقصد" Binding="{Binding DestinationRealAccountTitle}" Width="125" />
-                                <DataGridTextColumn Header="روش پرداخت" Binding="{Binding PaymentMethodText}" SortMemberPath="PaymentMethod" Width="105" />
-                                <DataGridTextColumn Header="کد پیگیری" Binding="{Binding TrackingCode}" SortMemberPath="TrackingCode" Width="110" />
-                                <DataGridTemplateColumn Header="بدهکار / خروجی" SortMemberPath="DebitAmount" Width="125">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding DebitAmount, Converter={StaticResource RialConverter}, ConverterParameter=hidezero}"
-                                                       Style="{StaticResource TabularMoneyTextStyle}"
-                                                       Foreground="{StaticResource DangerTextBrush}" />
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="بستانکار / ورودی" SortMemberPath="CreditAmount" Width="125">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding CreditAmount, Converter={StaticResource RialConverter}, ConverterParameter=hidezero}"
-                                                       Style="{StaticResource TabularMoneyTextStyle}"
-                                                       Foreground="{StaticResource SuccessTextBrush}" />
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="تخصیص‌نیافته" SortMemberPath="UnallocatedAmount" Width="115">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding UnallocatedAmount, Converter={StaticResource RialConverter}, ConverterParameter=hidezero}"
-                                                       Style="{StaticResource TabularMoneyTextStyle}"
-                                                       Foreground="{StaticResource WarningTextBrush}" />
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="وضعیت" SortMemberPath="Status" Width="92">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Border Background="{Binding Status, Converter={StaticResource StatusBgConverter}}" CornerRadius="5" Padding="8,3" HorizontalAlignment="Center">
-                                                <TextBlock Text="{Binding StatusDisplay}" Foreground="{Binding Status, Converter={StaticResource StatusFgConverter}}" FontSize="11.5" FontWeight="SemiBold" />
-                                            </Border>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="شرح سند" Binding="{Binding Description}" Width="180" />
-                                <DataGridTextColumn Header="شناسه سند برگشتی" Binding="{Binding ReversedTransactionId}" Width="110" />
-                                <DataGridTemplateColumn Header="عملیات" Width="122">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Button Content="جزئیات / تخصیص"
-                                                    Style="{StaticResource SecondaryButtonStyle}"
-                                                    Padding="9,4" FontSize="11.5"
-                                                    Command="{Binding DataContext.InspectJournalCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}" />
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
+                        <Grid>
+                            <DataGrid x:Name="JournalEntriesGrid"
+                                      Style="{StaticResource EnterpriseDataGridStyle}"
+                                      ItemsSource="{Binding JournalEntries}"
+                                      SelectedItem="{Binding SelectedJournalEntry}"
+                                      IsReadOnly="True"
+                                      FrozenColumnCount="1"
+                                      helpers:ServerSideSortBehavior.SortCommand="{Binding SortJournalCommand}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="شماره سند" Binding="{Binding DocumentCode}" SortMemberPath="DocumentCode" Width="92" FontWeight="Bold" />
+                                    <DataGridTextColumn Header="تاریخ ثبت" Binding="{Binding OccurredAtUtc, Converter={StaticResource PersianDateConverter}, ConverterParameter=time}" SortMemberPath="OccurredAtUtc" Width="120" />
+                                    <DataGridTextColumn Header="نوع عملیات" Binding="{Binding DirectionDisplay}" SortMemberPath="Direction" Width="140" />
+                                    <DataGridTextColumn Header="طرف مبدأ" Binding="{Binding SourcePartyName}" SortMemberPath="SourcePartyName" Width="140" />
+                                    <DataGridTextColumn Header="طرف مقصد" Binding="{Binding DestinationPartyName}" SortMemberPath="DestinationPartyName" Width="140" />
+                                    <DataGridTextColumn Header="حساب مبدأ" Binding="{Binding SourceRealAccountTitle}" Width="125" />
+                                    <DataGridTextColumn Header="حساب مقصد" Binding="{Binding DestinationRealAccountTitle}" Width="125" />
+                                    <DataGridTextColumn Header="روش پرداخت" Binding="{Binding PaymentMethodText}" SortMemberPath="PaymentMethod" Width="105" />
+                                    <DataGridTextColumn Header="کد پیگیری" Binding="{Binding TrackingCode}" SortMemberPath="TrackingCode" Width="110" />
+                                    <DataGridTemplateColumn Header="بدهکار / خروجی" SortMemberPath="DebitAmount" Width="125">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding DebitAmount, Converter={StaticResource RialConverter}, ConverterParameter=hidezero}"
+                                                           Style="{StaticResource TabularMoneyTextStyle}"
+                                                           Foreground="{StaticResource DangerTextBrush}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="بستانکار / ورودی" SortMemberPath="CreditAmount" Width="125">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding CreditAmount, Converter={StaticResource RialConverter}, ConverterParameter=hidezero}"
+                                                           Style="{StaticResource TabularMoneyTextStyle}"
+                                                           Foreground="{StaticResource SuccessTextBrush}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="تخصیص‌نیافته" SortMemberPath="UnallocatedAmount" Width="115">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding UnallocatedAmount, Converter={StaticResource RialConverter}, ConverterParameter=hidezero}"
+                                                           Style="{StaticResource TabularMoneyTextStyle}"
+                                                           Foreground="{StaticResource WarningTextBrush}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="وضعیت" SortMemberPath="Status" Width="92">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{Binding Status, Converter={StaticResource StatusBgConverter}}" CornerRadius="6" Padding="9,3" HorizontalAlignment="Center">
+                                                    <TextBlock Text="{Binding StatusDisplay}" Foreground="{Binding Status, Converter={StaticResource StatusFgConverter}}" FontSize="11.5" FontWeight="SemiBold" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="شرح سند" Binding="{Binding Description}" Width="180" />
+                                    <DataGridTextColumn Header="شناسه سند برگشتی" Binding="{Binding ReversedTransactionId}" Width="110" />
+                                    <DataGridTemplateColumn Header="عملیات" Width="126">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="جزئیات / تخصیص"
+                                                        Style="{StaticResource SecondaryButtonStyle}"
+                                                        MinHeight="28" Padding="9,3" FontSize="11.5"
+                                                        Command="{Binding DataContext.InspectJournalCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <Border Background="{StaticResource SurfaceContainerLowBrush}"
+                                    Margin="1,45,1,1"
+                                    Padding="24"
+                                    IsHitTestVisible="False"
+                                    Visibility="{Binding HasItems, ElementName=JournalEntriesGrid, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
+                                <TextBlock Text="سند یا تراکنش واقعی با فیلترهای فعلی یافت نشد."
+                                           Style="{StaticResource MutedCaptionStyle}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
                     </DockPanel>
                 </TabItem>
 
                 <!-- TAB 2: Virtual Ledger -->
-                <TabItem Header="دفتر کل و معین (حرکات مجازی)" FontFamily="{StaticResource PrimaryPersianFont}" FontSize="13" FontWeight="SemiBold" Padding="14,7">
-                    <DockPanel Margin="0,10,0,0">
+                <TabItem Header="دفتر کل و معین (حرکات مجازی)">
+                    <DockPanel Margin="0,12,0,0">
                         <controls:AdvancedFilterBar DockPanel.Dock="Top" DataContext="{Binding LedgerFilterBar}" />
 
-                        <Border DockPanel.Dock="Top" Background="{StaticResource SurfaceSubtleBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="14,9" Margin="0,0,0,10">
+                        <Border DockPanel.Dock="Top" Style="{StaticResource TonalCardBorderStyle}" Margin="0,0,0,10">
                             <TextBlock FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}">
                                 <Run Text="جمع کل گردش نتایج فیلترشده در دفتر کل:" />
                                 <Run Text="{Binding LedgerTotalAggregate, Converter={StaticResource RialConverter}, ConverterParameter=unit, Mode=OneWay}" FontWeight="Bold" Foreground="{StaticResource BrandPrimaryBrush}" />
@@ -161,73 +184,92 @@
 
                         <controls:PaginationControl DockPanel.Dock="Bottom" DataContext="{Binding LedgerPagination}" />
 
-                        <DataGrid Style="{StaticResource EnterpriseDataGridStyle}"
-                                  ItemsSource="{Binding VirtualLedgerEntries}"
-                                  IsReadOnly="True"
-                                  FrozenColumnCount="1"
-                                  helpers:ServerSideSortBehavior.SortCommand="{Binding SortLedgerCommand}">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="کد ردیف" Binding="{Binding LedgerCode}" SortMemberPath="LedgerCode" Width="90" FontWeight="Bold" />
-                                <DataGridTextColumn Header="تاریخ" Binding="{Binding OccurredAtUtc, Converter={StaticResource PersianDateConverter}, ConverterParameter=time}" SortMemberPath="OccurredAtUtc" Width="120" />
-                                <DataGridTextColumn Header="نوع حرکت" Binding="{Binding TransactionTypeDisplay}" SortMemberPath="TransactionType" Width="155" />
-                                <DataGridTextColumn Header="حساب مبدأ (بدهکار)" Binding="{Binding SourceAccountTitle}" SortMemberPath="SourceAccountTitle" Width="175" />
-                                <DataGridTextColumn Header="حساب مقصد (بستانکار)" Binding="{Binding DestinationAccountTitle}" SortMemberPath="DestinationAccountTitle" Width="175" />
-                                <DataGridTemplateColumn Header="مبلغ (ریال)" SortMemberPath="Amount" Width="135">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding Amount, Converter={StaticResource RialConverter}}" Style="{StaticResource TabularMoneyTextStyle}" />
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="وظیفه / قسط مرتبط" Binding="{Binding ScheduledTaskTitle}" SortMemberPath="ScheduledTaskTitle" Width="155" />
-                                <DataGridTemplateColumn Header="وضعیت" SortMemberPath="Status" Width="90">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Border Background="{Binding Status, Converter={StaticResource StatusBgConverter}}" CornerRadius="5" Padding="8,3" HorizontalAlignment="Center">
-                                                <TextBlock Text="{Binding StatusDisplay}" Foreground="{Binding Status, Converter={StaticResource StatusFgConverter}}" FontSize="11.5" FontWeight="SemiBold" />
-                                            </Border>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="شرح" Binding="{Binding Description}" Width="190" />
-                                <DataGridTextColumn Header="سند واقعی مرتبط" Binding="{Binding RelatedTransactionId}" Width="105" />
-                                <DataGridTextColumn Header="حرکت برگشتی" Binding="{Binding ReversedVirtualTransactionId}" Width="105" />
-                                <DataGridTemplateColumn Header="عملیات" Width="105">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Button Content="برگشت حرکت"
-                                                    Style="{StaticResource DangerOutlineButtonStyle}"
-                                                    Padding="8,3" FontSize="11"
-                                                    Command="{Binding DataContext.ReverseVirtualMovementCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}" />
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
+                        <Grid>
+                            <DataGrid x:Name="VirtualLedgerGrid"
+                                      Style="{StaticResource EnterpriseDataGridStyle}"
+                                      ItemsSource="{Binding VirtualLedgerEntries}"
+                                      IsReadOnly="True"
+                                      FrozenColumnCount="1"
+                                      helpers:ServerSideSortBehavior.SortCommand="{Binding SortLedgerCommand}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="کد ردیف" Binding="{Binding LedgerCode}" SortMemberPath="LedgerCode" Width="90" FontWeight="Bold" />
+                                    <DataGridTextColumn Header="تاریخ" Binding="{Binding OccurredAtUtc, Converter={StaticResource PersianDateConverter}, ConverterParameter=time}" SortMemberPath="OccurredAtUtc" Width="120" />
+                                    <DataGridTextColumn Header="نوع حرکت" Binding="{Binding TransactionTypeDisplay}" SortMemberPath="TransactionType" Width="155" />
+                                    <DataGridTextColumn Header="حساب مبدأ (بدهکار)" Binding="{Binding SourceAccountTitle}" SortMemberPath="SourceAccountTitle" Width="175" />
+                                    <DataGridTextColumn Header="حساب مقصد (بستانکار)" Binding="{Binding DestinationAccountTitle}" SortMemberPath="DestinationAccountTitle" Width="175" />
+                                    <DataGridTemplateColumn Header="مبلغ (ریال)" SortMemberPath="Amount" Width="135">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Amount, Converter={StaticResource RialConverter}}" Style="{StaticResource TabularMoneyTextStyle}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="وظیفه / قسط مرتبط" Binding="{Binding ScheduledTaskTitle}" SortMemberPath="ScheduledTaskTitle" Width="155" />
+                                    <DataGridTemplateColumn Header="وضعیت" SortMemberPath="Status" Width="90">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{Binding Status, Converter={StaticResource StatusBgConverter}}" CornerRadius="6" Padding="9,3" HorizontalAlignment="Center">
+                                                    <TextBlock Text="{Binding StatusDisplay}" Foreground="{Binding Status, Converter={StaticResource StatusFgConverter}}" FontSize="11.5" FontWeight="SemiBold" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="شرح" Binding="{Binding Description}" Width="190" />
+                                    <DataGridTextColumn Header="سند واقعی مرتبط" Binding="{Binding RelatedTransactionId}" Width="105" />
+                                    <DataGridTextColumn Header="حرکت برگشتی" Binding="{Binding ReversedVirtualTransactionId}" Width="105" />
+                                    <DataGridTemplateColumn Header="عملیات" Width="110">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="برگشت حرکت"
+                                                        Style="{StaticResource DangerOutlineButtonStyle}"
+                                                        MinHeight="28" Padding="8,3" FontSize="11"
+                                                        Command="{Binding DataContext.ReverseVirtualMovementCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <Border Background="{StaticResource SurfaceContainerLowBrush}"
+                                    Margin="1,45,1,1"
+                                    Padding="24"
+                                    IsHitTestVisible="False"
+                                    Visibility="{Binding HasItems, ElementName=VirtualLedgerGrid, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
+                                <TextBlock Text="حرکت دفتری با فیلترهای فعلی در دفتر کل یافت نشد."
+                                           Style="{StaticResource MutedCaptionStyle}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
                     </DockPanel>
                 </TabItem>
 
                 <!-- TAB 3: Inline-Editable Balanced Double-Entry Voucher -->
-                <TabItem Header="ثبت سریع سند چندردیفی (ویرایش درجا)" FontFamily="{StaticResource PrimaryPersianFont}" FontSize="13" FontWeight="SemiBold" Padding="14,7">
-                    <Border Style="{StaticResource CardBorderStyle}" Margin="0,10,0,0">
+                <TabItem Header="ثبت سریع سند چندردیفی (ویرایش درجا)">
+                    <Border Style="{StaticResource CardBorderStyle}" Margin="0,12,0,0">
                         <DockPanel>
-                            <!-- Voucher Header -->
-                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Style="{StaticResource SecondaryButtonStyle}" Content="+ افزودن ردیف جدید" Command="{Binding AddVoucherRowCommand}" Margin="0,0,8,0" />
-                                    <Button Style="{StaticResource PrimaryButtonStyle}" Content="ثبت نهایی سند متوازن" Command="{Binding PostBalancedVoucherCommand}" />
-                                </StackPanel>
+                            <!-- Voucher Header (Grid: Title input on Start/Right, Actions on End/Left) -->
+                            <Grid DockPanel.Dock="Top" Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
 
-                                <StackPanel Width="420" HorizontalAlignment="Right">
+                                <StackPanel Grid.Column="0" MaxWidth="480" HorizontalAlignment="Left">
                                     <TextBlock Text="عنوان / شرح کلی سند حسابداری" Style="{StaticResource FieldLabelStyle}" />
                                     <TextBox Style="{StaticResource FluentTextBoxStyle}" Text="{Binding VoucherHeaderTitle, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
-                            </DockPanel>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                                    <Button Style="{StaticResource TonalButtonStyle}" Content="+ افزودن ردیف جدید" Command="{Binding AddVoucherRowCommand}" Margin="0,0,8,0" />
+                                    <Button Style="{StaticResource PrimaryButtonStyle}" Content="ثبت نهایی سند متوازن" Command="{Binding PostBalancedVoucherCommand}" />
+                                </StackPanel>
+                            </Grid>
 
                             <!-- Live Balance Validation Banner -->
-                            <Border DockPanel.Dock="Bottom" Margin="0,12,0,0" Padding="14,10" CornerRadius="8"
-                                    Background="{StaticResource SurfaceSubtleBrush}"
+                            <Border DockPanel.Dock="Bottom" Margin="0,14,0,0" Padding="14,12" CornerRadius="10"
+                                    Background="{StaticResource SurfaceContainerLowBrush}"
                                     BorderBrush="{StaticResource BorderStrongBrush}"
                                     BorderThickness="1">
                                 <StackPanel>
@@ -253,10 +295,10 @@
                                     </Grid>
 
                                     <Border Margin="0,10,0,0"
-                                            Padding="10,7"
-                                            CornerRadius="6"
+                                            Padding="10,8"
+                                            CornerRadius="8"
                                             Background="{StaticResource DangerBgBrush}"
-                                            BorderBrush="#FECACA"
+                                            BorderBrush="{StaticResource DangerBorderBrush}"
                                             BorderThickness="1"
                                             Visibility="{Binding VoucherValidationError, Converter={StaticResource NullToVis}}">
                                         <TextBlock Text="{Binding VoucherValidationError}"
@@ -266,10 +308,10 @@
                                     </Border>
 
                                     <Border Margin="0,10,0,0"
-                                            Padding="10,7"
-                                            CornerRadius="6"
+                                            Padding="10,8"
+                                            CornerRadius="8"
                                             Background="{StaticResource SuccessBgBrush}"
-                                            BorderBrush="#A7F3D0"
+                                            BorderBrush="{StaticResource SuccessBorderBrush}"
                                             BorderThickness="1"
                                             Visibility="{Binding IsVoucherBalanced, Converter={StaticResource BoolToVis}}">
                                         <TextBlock Text="تراز سند تایید شد (جمع بدهکار برابر جمع بستانکار است) — آماده ثبت نهایی در دفتر کل."
@@ -286,12 +328,22 @@
                                       IsReadOnly="False"
                                       FrozenColumnCount="1"
                                       CanUserSortColumns="False">
+                                <DataGrid.RowStyle>
+                                    <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasBothSidesError}" Value="True">
+                                                <Setter Property="Background" Value="{StaticResource DangerBgBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DataGrid.RowStyle>
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="ردیف" Binding="{Binding RowNumber}" IsReadOnly="True" Width="60" FontWeight="Bold" />
-                                    <DataGridTemplateColumn Header="حساب معین / مجازی (Tab برای حرکت)" Width="240">
+                                    <DataGridTemplateColumn Header="حساب معین / مجازی (کلید تب برای جابجایی)" Width="250">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <ComboBox Style="{StaticResource FluentComboBoxStyle}"
+                                                          MinHeight="32"
                                                           ItemsSource="{Binding DataContext.AllVirtualAccounts, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                           SelectedValue="{Binding VirtualAccountId, UpdateSourceTrigger=PropertyChanged}"
                                                           SelectedValuePath="Id"
@@ -302,12 +354,12 @@
                                     <DataGridTextColumn Header="شرح ردیف سند" Binding="{Binding Description, UpdateSourceTrigger=PropertyChanged}" Width="*" />
                                     <DataGridTextColumn Header="بدهکار (ریال)" Binding="{Binding Debit, UpdateSourceTrigger=LostFocus, StringFormat=N0}" Width="145" />
                                     <DataGridTextColumn Header="بستانکار (ریال)" Binding="{Binding Credit, UpdateSourceTrigger=LostFocus, StringFormat=N0}" Width="145" />
-                                    <DataGridTemplateColumn Header="حذف" Width="70">
+                                    <DataGridTemplateColumn Header="حذف" Width="76">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <Button Content="حذف"
                                                         Style="{StaticResource DangerOutlineButtonStyle}"
-                                                        Padding="8,3" FontSize="11.5"
+                                                        MinHeight="28" Padding="8,3" FontSize="11.5"
                                                         Command="{Binding DataContext.RemoveVoucherRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                         CommandParameter="{Binding}" />
                                             </DataTemplate>
@@ -326,19 +378,19 @@
                              Title="{Binding DrawerTitle}"
                              Subtitle="{Binding DrawerSubtitle}"
                              CloseCommand="{Binding CloseDrawerCommand}"
-                             DrawerWidth="500">
+                             DrawerWidth="510">
             <controls:SideDrawer.DrawerContent>
                 <Grid>
                     <!-- Mode 0: Inspect Document, Allocate Unallocated, or Reverse -->
                     <StackPanel Visibility="{Binding IsInspectMode, Converter={StaticResource BoolToVis}}">
-                        <Border Background="{StaticResource SurfaceSubtleBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,14">
+                        <Border Style="{StaticResource TonalCardBorderStyle}" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="{Binding SelectedJournalEntry.Description}" FontWeight="Bold" FontSize="13.5" TextWrapping="Wrap" Margin="0,0,0,6" />
                                 <TextBlock Margin="0,2" FontSize="12"><Run Text="تاریخ و زمان ثبت: " Foreground="{StaticResource TextMutedBrush}" /><Run Text="{Binding SelectedJournalEntry.OccurredAtUtc, Converter={StaticResource PersianDateConverter}, ConverterParameter=time, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
                                 <TextBlock Margin="0,2" FontSize="12"><Run Text="مبلغ کل: " Foreground="{StaticResource TextMutedBrush}" /><Run Text="{Binding SelectedJournalEntry.Amount, Converter={StaticResource RialConverter}, ConverterParameter=unit, Mode=OneWay}" FontWeight="Bold" /></TextBlock>
                                 <TextBlock Margin="0,2" FontSize="12"><Run Text="مبدأ ← مقصد: " Foreground="{StaticResource TextMutedBrush}" /><Run Text="{Binding SelectedJournalEntry.SourcePartyName, Mode=OneWay}" /><Run Text=" ← " /><Run Text="{Binding SelectedJournalEntry.DestinationPartyName, Mode=OneWay}" /></TextBlock>
-                                <TextBlock Margin="0,2" FontSize="12"><Run Text="حساب واقعی مبدأ: " Foreground="{StaticResource TextMutedBrush}" /><Run Text="{Binding SelectedJournalEntry.SourceRealAccountTitle, Mode=OneWay}" /><Run Text=" | مقصد: " Foreground="{StaticResource TextMutedBrush}" /><Run Text="{Binding SelectedJournalEntry.DestinationRealAccountTitle, Mode=OneWay}" /></TextBlock>
-                                <TextBlock Margin="0,2" FontSize="12"><Run Text="روش پرداخت: " Foreground="{StaticResource TextMutedBrush}" /><Run Text="{Binding SelectedJournalEntry.PaymentMethodText, Mode=OneWay}" /><Run Text=" | کد پیگیری: " Foreground="{StaticResource TextMutedBrush}" /><Run Text="{Binding SelectedJournalEntry.TrackingCode, Mode=OneWay}" /></TextBlock>
+                                <TextBlock Margin="0,2" FontSize="12"><Run Text="حساب واقعی مبدأ: " Foreground="{StaticResource TextMutedBrush}" /><Run Text="{Binding SelectedJournalEntry.SourceRealAccountTitle, Mode=OneWay}" /><Run Text=" • مقصد: " Foreground="{StaticResource TextMutedBrush}" /><Run Text="{Binding SelectedJournalEntry.DestinationRealAccountTitle, Mode=OneWay}" /></TextBlock>
+                                <TextBlock Margin="0,2" FontSize="12"><Run Text="روش پرداخت: " Foreground="{StaticResource TextMutedBrush}" /><Run Text="{Binding SelectedJournalEntry.PaymentMethodText, Mode=OneWay}" /><Run Text=" • کد پیگیری: " Foreground="{StaticResource TextMutedBrush}" /><Run Text="{Binding SelectedJournalEntry.TrackingCode, Mode=OneWay}" /></TextBlock>
                                 <TextBlock Margin="0,2" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Visibility="{Binding SelectedJournalEntry.ReversedTransactionId, Converter={StaticResource NullToVis}}">
                                     <Run Text="برگشت‌زننده / مرتبط با شناسه سند: " />
                                     <Run Text="{Binding SelectedJournalEntry.ReversedTransactionId, Mode=OneWay}" />
@@ -347,7 +399,7 @@
                         </Border>
 
                         <!-- Allocate Unallocated Portion -->
-                        <Border Background="{StaticResource WarningBgBrush}" BorderBrush="#FDE68A" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,16"
+                        <Border Background="{StaticResource WarningBgBrush}" BorderBrush="{StaticResource WarningBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,16"
                                 Visibility="{Binding CanAllocateSelected, Converter={StaticResource BoolToVis}}">
                             <StackPanel>
                                 <TextBlock Text="تخصیص مبلغ معلق به سرفصل / حساب عضو" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
@@ -401,13 +453,13 @@
                         </DataGrid>
 
                         <!-- Non-Destructive Reversal -->
-                        <Border Background="{StaticResource DangerBgBrush}" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="8" Padding="14"
+                        <Border Background="{StaticResource DangerBgBrush}" BorderBrush="{StaticResource DangerBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14"
                                 Visibility="{Binding CanReverseSelected, Converter={StaticResource BoolToVis}}">
                             <StackPanel>
                                 <TextBlock Text="اصلاح و برگشت غیرمخرب سند" Style="{StaticResource SectionTitleStyle}" Foreground="{StaticResource DangerTextBrush}" Margin="0,0,0,6" />
                                 <TextBlock Text="با برگشت سند، سابقه حسابرسی حفظ شده و سند معکوس در دفاتر ثبت می‌شود." Style="{StaticResource MutedCaptionStyle}" TextWrapping="Wrap" Margin="0,0,0,8" />
                                 <TextBox Style="{StaticResource FluentTextBoxStyle}" Text="{Binding ReverseReason, UpdateSourceTrigger=PropertyChanged}" ToolTip="علت برگشت سند" Margin="0,0,0,10" />
-                                <Button Style="{StaticResource DangerOutlineButtonStyle}" Content="ثبت برگشت سند (Reverse)" Command="{Binding ReverseTransactionCommand}" />
+                                <Button Style="{StaticResource DangerOutlineButtonStyle}" Content="ثبت برگشت سند" Command="{Binding ReverseTransactionCommand}" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -425,18 +477,22 @@
 
                         <!-- Counterparty Picker + Inline Quick-Create -->
                         <StackPanel Visibility="{Binding RequiresCounterparty, Converter={StaticResource BoolToVis}}" Margin="0,0,0,10">
-                            <DockPanel Margin="0,0,0,4">
-                                <Button DockPanel.Dock="Left"
+                            <Grid Margin="0,0,0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="طرف حساب (عضو / سازمان / موسس) *" Style="{StaticResource FieldLabelStyle}" Margin="0" VerticalAlignment="Center" />
+                                <Button Grid.Column="1"
                                         Style="{StaticResource ToolbarGhostButtonStyle}"
                                         Content="+ ثبت سریع طرف حساب"
                                         Command="{Binding ToggleQuickCounterpartyCommand}"
                                         Padding="6,2"
                                         FontSize="11.5" />
-                                <TextBlock Text="طرف حساب (عضو / سازمان / موسس) *" Style="{StaticResource FieldLabelStyle}" Margin="0" VerticalAlignment="Center" />
-                            </DockPanel>
+                            </Grid>
 
                             <Border Background="{StaticResource WarningBgBrush}"
-                                    BorderBrush="#FDE68A"
+                                    BorderBrush="{StaticResource WarningBorderBrush}"
                                     BorderThickness="1"
                                     CornerRadius="6"
                                     Padding="9,7"
@@ -453,10 +509,7 @@
                                       SelectedItem="{Binding NewTxParty}" />
 
                             <!-- Inline Quick Counterparty Card -->
-                            <Border Background="{StaticResource SurfaceSubtleBrush}"
-                                    BorderBrush="{StaticResource BorderStrongBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="8"
+                            <Border Style="{StaticResource TonalCardBorderStyle}"
                                     Padding="10"
                                     Margin="0,8,0,0"
                                     Visibility="{Binding IsQuickCounterpartyOpen, Converter={StaticResource BoolToVis}}">
@@ -538,27 +591,31 @@
                                               FontSize="11.5"
                                               Margin="0,0,0,8" />
 
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                                        <Button Style="{StaticResource SecondaryButtonStyle}" Content="بستن" Command="{Binding ToggleQuickCounterpartyCommand}" Padding="10,4" FontSize="11.5" Margin="0,0,6,0" />
-                                        <Button Style="{StaticResource PrimaryButtonStyle}" Content="ثبت و انتخاب طرف حساب" Command="{Binding CreateQuickCounterpartyCommand}" Padding="12,5" FontSize="11.5" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button Style="{StaticResource SecondaryButtonStyle}" Content="بستن" Command="{Binding ToggleQuickCounterpartyCommand}" MinHeight="28" Padding="10,3" FontSize="11.5" Margin="0,0,6,0" />
+                                        <Button Style="{StaticResource PrimaryButtonStyle}" Content="ثبت و انتخاب طرف حساب" Command="{Binding CreateQuickCounterpartyCommand}" MinHeight="28" Padding="12,3" FontSize="11.5" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
 
                         <!-- Real Account Header + Empty Warning -->
-                        <DockPanel Margin="0,0,0,4">
-                            <Button DockPanel.Dock="Left"
+                        <Grid Margin="0,0,0,5">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="حساب واقعی (بانکی / صندوق نقدی) *" Style="{StaticResource FieldLabelStyle}" Margin="0" VerticalAlignment="Center" />
+                            <Button Grid.Column="1"
                                     Style="{StaticResource ToolbarGhostButtonStyle}"
                                     Content="+ حساب واقعی جدید"
                                     Command="{Binding ToggleQuickRealAccountCommand}"
                                     Padding="6,2"
                                     FontSize="11.5" />
-                            <TextBlock Text="حساب واقعی (بانکی / صندوق نقدی) *" Style="{StaticResource FieldLabelStyle}" Margin="0" VerticalAlignment="Center" />
-                        </DockPanel>
+                        </Grid>
 
                         <Border Background="{StaticResource WarningBgBrush}"
-                                BorderBrush="#FDE68A"
+                                BorderBrush="{StaticResource WarningBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="6"
                                 Padding="9,7"
@@ -581,10 +638,7 @@
                         </StackPanel>
 
                         <!-- Inline Quick Real Account Card -->
-                        <Border Background="{StaticResource SurfaceSubtleBrush}"
-                                BorderBrush="{StaticResource BorderStrongBrush}"
-                                BorderThickness="1"
-                                CornerRadius="8"
+                        <Border Style="{StaticResource TonalCardBorderStyle}"
                                 Padding="10"
                                 Margin="0,0,0,10"
                                 Visibility="{Binding IsQuickRealAccountOpen, Converter={StaticResource BoolToVis}}">
@@ -603,30 +657,31 @@
                                     <TextBox Grid.Column="0" Style="{StaticResource FluentTextBoxStyle}" Text="{Binding QuickRealBankName, UpdateSourceTrigger=PropertyChanged}" ToolTip="نام بانک (اختیاری)" />
                                     <TextBox Grid.Column="2" Style="{StaticResource FluentTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding QuickRealAccountNumber, UpdateSourceTrigger=PropertyChanged}" ToolTip="شماره حساب/کارت (اختیاری)" />
                                 </Grid>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                                    <Button Style="{StaticResource SecondaryButtonStyle}" Content="بستن" Command="{Binding ToggleQuickRealAccountCommand}" Padding="10,4" FontSize="11.5" Margin="0,0,6,0" />
-                                    <Button Style="{StaticResource PrimaryButtonStyle}" Content="ساخت و انتخاب حساب واقعی" Command="{Binding CreateQuickRealAccountCommand}" Padding="12,5" FontSize="11.5" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button Style="{StaticResource SecondaryButtonStyle}" Content="بستن" Command="{Binding ToggleQuickRealAccountCommand}" MinHeight="28" Padding="10,3" FontSize="11.5" Margin="0,0,6,0" />
+                                    <Button Style="{StaticResource PrimaryButtonStyle}" Content="ساخت و انتخاب حساب واقعی" Command="{Binding CreateQuickRealAccountCommand}" MinHeight="28" Padding="12,3" FontSize="11.5" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
 
                         <!-- Virtual Account Picker + Inline Quick-Create -->
                         <StackPanel Visibility="{Binding RequiresCounterparty, Converter={StaticResource BoolToVis}}" Margin="0,0,0,10">
-                            <DockPanel Margin="0,0,0,4">
-                                <Button DockPanel.Dock="Left"
+                            <Grid Margin="0,0,0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="سرفصل مجازی مرتبط (در صورت ورود، برای تخصیص مستقیم)" Style="{StaticResource FieldLabelStyle}" Margin="0" VerticalAlignment="Center" />
+                                <Button Grid.Column="1"
                                         Style="{StaticResource ToolbarGhostButtonStyle}"
                                         Content="+ سرفصل مجازی جدید"
                                         Command="{Binding ToggleQuickVirtualAccountCommand}"
                                         Padding="6,2"
                                         FontSize="11.5" />
-                                <TextBlock Text="سرفصل مجازی مرتبط (در صورت ورود، برای تخصیص مستقیم)" Style="{StaticResource FieldLabelStyle}" Margin="0" VerticalAlignment="Center" />
-                            </DockPanel>
+                            </Grid>
                             <ComboBox Style="{StaticResource FluentComboBoxStyle}" ItemsSource="{Binding AllVirtualAccounts}" SelectedItem="{Binding NewTxVirtualAccount}" DisplayMemberPath="Title" />
 
-                            <Border Background="{StaticResource SurfaceSubtleBrush}"
-                                    BorderBrush="{StaticResource BorderStrongBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="8"
+                            <Border Style="{StaticResource TonalCardBorderStyle}"
                                     Padding="10"
                                     Margin="0,8,0,0"
                                     Visibility="{Binding IsQuickVirtualAccountOpen, Converter={StaticResource BoolToVis}}">
@@ -646,9 +701,9 @@
                                              Text="{Binding QuickVirtualTitle, UpdateSourceTrigger=PropertyChanged}"
                                              ToolTip="عنوان سرفصل مجازی * (مثال: سرمایه اولیه موسسین)"
                                              Margin="0,0,0,8" />
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                                        <Button Style="{StaticResource SecondaryButtonStyle}" Content="بستن" Command="{Binding ToggleQuickVirtualAccountCommand}" Padding="10,4" FontSize="11.5" Margin="0,0,6,0" />
-                                        <Button Style="{StaticResource PrimaryButtonStyle}" Content="ساخت و انتخاب سرفصل" Command="{Binding CreateQuickVirtualAccountCommand}" Padding="12,5" FontSize="11.5" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button Style="{StaticResource SecondaryButtonStyle}" Content="بستن" Command="{Binding ToggleQuickVirtualAccountCommand}" MinHeight="28" Padding="10,3" FontSize="11.5" Margin="0,0,6,0" />
+                                        <Button Style="{StaticResource PrimaryButtonStyle}" Content="ساخت و انتخاب سرفصل" Command="{Binding CreateQuickVirtualAccountCommand}" MinHeight="28" Padding="12,3" FontSize="11.5" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>

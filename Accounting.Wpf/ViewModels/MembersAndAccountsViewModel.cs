@@ -665,8 +665,8 @@ public sealed class MembersAndAccountsViewModel : ObservableObject, INavigableVi
 
         var scopeLabel = allFiltered ? "تمام نتایج فیلترشده از بک‌اند" : $"صفحه {Pagination.PageNumber} از {Pagination.TotalPages}";
         var ext = isXlsx ? ".xlsx" : ".csv";
-        var filter = isXlsx ? "Excel Workbook (*.xlsx)|*.xlsx" : "CSV UTF-8 (*.csv)|*.csv";
-        var path = ExportDialogHelper.PromptSavePath($"QardMembers_{DateTime.Now:yyyyMMdd_HHmm}", ext, filter);
+        var filter = isXlsx ? "فایل اکسل (*.xlsx)|*.xlsx" : "فایل متنی فارسی (*.csv)|*.csv";
+        var path = ExportDialogHelper.PromptSavePath($"گزارش_اعضا_{DateTime.Now:yyyyMMdd_HHmm}", ext, filter);
         if (string.IsNullOrWhiteSpace(path)) return;
 
         var columns = GetExportColumns();

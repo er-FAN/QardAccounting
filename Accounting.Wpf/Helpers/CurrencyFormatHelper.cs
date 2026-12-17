@@ -15,7 +15,9 @@ public static class CurrencyFormatHelper
 
     public static string FormatRial(decimal amount, bool withUnit = false)
     {
-        var formatted = amount.ToString("N0", TabularRialFormat);
+        var formatted = amount < 0m
+            ? $"\u200E{amount.ToString("N0", TabularRialFormat)}\u200E"
+            : amount.ToString("N0", TabularRialFormat);
         return withUnit ? $"{formatted} ریال" : formatted;
     }
 
@@ -24,7 +26,8 @@ public static class CurrencyFormatHelper
         if (amount == 0m) return withUnit ? "0 ریال" : "0";
         var prefix = amount > 0m ? "+" : "-";
         var abs = Math.Abs(amount).ToString("N0", TabularRialFormat);
-        return withUnit ? $"{prefix}{abs} ریال" : $"{prefix}{abs}";
+        var core = $"\u200E{prefix}{abs}\u200E";
+        return withUnit ? $"{core} ریال" : core;
     }
 
     public static bool TryParseAmount(string? input, out decimal amount)

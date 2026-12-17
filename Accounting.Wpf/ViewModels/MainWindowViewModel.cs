@@ -46,12 +46,12 @@ public sealed class MainWindowViewModel : ObservableObject
 
         Sections = new List<NavigationSectionItem>
         {
-            new() { Index = 0, Title = "داشبورد صندوق", ShortcutHint = "Ctrl+1", IconKey = "IconDashboard", ViewModel = dashboardVm, IsSelected = true },
-            new() { Index = 1, Title = "اعضا و سپرده‌ها", ShortcutHint = "Ctrl+2", IconKey = "IconMembers", ViewModel = membersVm },
-            new() { Index = 2, Title = "وام‌ها و اقساط", ShortcutHint = "Ctrl+3", IconKey = "IconLoans", ViewModel = loansVm },
-            new() { Index = 3, Title = "اسناد و دفتر کل", ShortcutHint = "Ctrl+4", IconKey = "IconJournal", ViewModel = journalVm },
-            new() { Index = 4, Title = "گزارش‌ها و تنظیمات", ShortcutHint = "Ctrl+5", IconKey = "IconReports", ViewModel = reportsVm },
-            new() { Index = 5, Title = "حساب‌های واقعی و مجازی", ShortcutHint = "Ctrl+6", IconKey = "IconAccounts", ViewModel = accountsVm }
+            new() { Index = 0, Title = "داشبورد صندوق", ShortcutHint = "کنترل+۱", IconKey = "IconDashboard", ViewModel = dashboardVm, IsSelected = true },
+            new() { Index = 1, Title = "اعضا و سپرده‌ها", ShortcutHint = "کنترل+۲", IconKey = "IconMembers", ViewModel = membersVm },
+            new() { Index = 2, Title = "وام‌ها و اقساط", ShortcutHint = "کنترل+۳", IconKey = "IconLoans", ViewModel = loansVm },
+            new() { Index = 3, Title = "اسناد و دفتر کل", ShortcutHint = "کنترل+۴", IconKey = "IconJournal", ViewModel = journalVm },
+            new() { Index = 4, Title = "گزارش‌ها و تنظیمات", ShortcutHint = "کنترل+۵", IconKey = "IconReports", ViewModel = reportsVm },
+            new() { Index = 5, Title = "حساب‌های واقعی و مجازی", ShortcutHint = "کنترل+۶", IconKey = "IconAccounts", ViewModel = accountsVm }
         };
 
         _selectedSection = Sections[0];

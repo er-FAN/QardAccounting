@@ -1039,8 +1039,8 @@ public sealed class AccountingDocumentsViewModel : ObservableObject, INavigableV
 
         var scopeLabel = allFiltered ? "تمام نتایج فیلترشده از بک‌اند" : $"صفحه {JournalPagination.PageNumber} از {JournalPagination.TotalPages}";
         var ext = isXlsx ? ".xlsx" : ".csv";
-        var filter = isXlsx ? "Excel Workbook (*.xlsx)|*.xlsx" : "CSV UTF-8 (*.csv)|*.csv";
-        var path = ExportDialogHelper.PromptSavePath($"QardJournal_{DateTime.Now:yyyyMMdd_HHmm}", ext, filter);
+        var filter = isXlsx ? "فایل اکسل (*.xlsx)|*.xlsx" : "فایل متنی فارسی (*.csv)|*.csv";
+        var path = ExportDialogHelper.PromptSavePath($"دفتر_اسناد_{DateTime.Now:yyyyMMdd_HHmm}", ext, filter);
         if (string.IsNullOrWhiteSpace(path)) return;
 
         var options = new ReportExportOptions("گزارش اسناد و تراکنش‌های صندوق", scopeLabel, JournalFilterBar.GetActiveSummaries());
@@ -1060,8 +1060,8 @@ public sealed class AccountingDocumentsViewModel : ObservableObject, INavigableV
 
         var scopeLabel = allFiltered ? "تمام نتایج فیلترشده از بک‌اند" : $"صفحه {LedgerPagination.PageNumber} از {LedgerPagination.TotalPages}";
         var ext = isXlsx ? ".xlsx" : ".csv";
-        var filter = isXlsx ? "Excel Workbook (*.xlsx)|*.xlsx" : "CSV UTF-8 (*.csv)|*.csv";
-        var path = ExportDialogHelper.PromptSavePath($"QardVirtualLedger_{DateTime.Now:yyyyMMdd_HHmm}", ext, filter);
+        var filter = isXlsx ? "فایل اکسل (*.xlsx)|*.xlsx" : "فایل متنی فارسی (*.csv)|*.csv";
+        var path = ExportDialogHelper.PromptSavePath($"دفتر_کل_{DateTime.Now:yyyyMMdd_HHmm}", ext, filter);
         if (string.IsNullOrWhiteSpace(path)) return;
 
         var options = new ReportExportOptions("گزارش دفتر کل و معین (حرکات مجازی)", scopeLabel, LedgerFilterBar.GetActiveSummaries());

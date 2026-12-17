@@ -105,15 +105,15 @@ public sealed class StatusToBackgroundConverter : IValueConverter
     {
         var hex = value switch
         {
-            TaskExecutionStatus.Completed => "#ECFDF5",
-            TaskExecutionStatus.InProgress => "#EFF6FF",
-            TaskExecutionStatus.Pending => "#FFFBEB",
-            TaskExecutionStatus.Overdue => "#FEF2F2",
-            TaskExecutionStatus.Cancelled => "#F1F5F9",
-            TransactionStatus.Posted => "#ECFDF5",
-            TransactionStatus.Reversed => "#FEF2F2",
-            bool b => b ? "#ECFDF5" : "#F1F5F9",
-            _ => "#F1F5F9"
+            TaskExecutionStatus.Completed => "#D1FAE5",
+            TaskExecutionStatus.InProgress => "#DBEAFE",
+            TaskExecutionStatus.Pending => "#FEF3C7",
+            TaskExecutionStatus.Overdue => "#FEE4E2",
+            TaskExecutionStatus.Cancelled => "#E8EEEC",
+            TransactionStatus.Posted => "#D1FAE5",
+            TransactionStatus.Reversed => "#FEE4E2",
+            bool b => b ? "#D1FAE5" : "#E8EEEC",
+            _ => "#E8EEEC"
         };
         return (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
     }
@@ -128,15 +128,15 @@ public sealed class StatusToForegroundConverter : IValueConverter
     {
         var hex = value switch
         {
-            TaskExecutionStatus.Completed => "#047857",
+            TaskExecutionStatus.Completed => "#046C4E",
             TaskExecutionStatus.InProgress => "#1D4ED8",
-            TaskExecutionStatus.Pending => "#B45309",
-            TaskExecutionStatus.Overdue => "#B91C1C",
-            TaskExecutionStatus.Cancelled => "#64748B",
-            TransactionStatus.Posted => "#047857",
-            TransactionStatus.Reversed => "#B91C1C",
-            bool b => b ? "#047857" : "#64748B",
-            _ => "#475569"
+            TaskExecutionStatus.Pending => "#9A5B00",
+            TaskExecutionStatus.Overdue => "#B42318",
+            TaskExecutionStatus.Cancelled => "#626D6A",
+            TransactionStatus.Posted => "#046C4E",
+            TransactionStatus.Reversed => "#B42318",
+            bool b => b ? "#046C4E" : "#626D6A",
+            _ => "#3F4947"
         };
         return (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
     }

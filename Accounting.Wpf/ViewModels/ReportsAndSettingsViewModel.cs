@@ -231,8 +231,8 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
     private async Task ExportTrialBalanceAsync(bool isXlsx)
     {
         var ext = isXlsx ? ".xlsx" : ".csv";
-        var filter = isXlsx ? "Excel Workbook (*.xlsx)|*.xlsx" : "CSV UTF-8 (*.csv)|*.csv";
-        var path = ExportDialogHelper.PromptSavePath($"TrialBalance_{DateTime.Now:yyyyMMdd_HHmm}", ext, filter);
+        var filter = isXlsx ? "فایل اکسل (*.xlsx)|*.xlsx" : "فایل متنی فارسی (*.csv)|*.csv";
+        var path = ExportDialogHelper.PromptSavePath($"تراز_آزمایشی_{DateTime.Now:yyyyMMdd_HHmm}", ext, filter);
         if (string.IsNullOrWhiteSpace(path)) return;
 
         var rows = TrialBalanceRows.ToList();
@@ -276,7 +276,7 @@ public sealed class ReportsAndSettingsViewModel : ObservableObject, INavigableVi
             }
         }, ScheduledTaskType.LoanInstallment);
 
-        var path = ExportDialogHelper.PromptSavePath($"OverdueInstallments_{DateTime.Now:yyyyMMdd}", ".xlsx", "Excel Workbook (*.xlsx)|*.xlsx");
+        var path = ExportDialogHelper.PromptSavePath($"اقساط_معوق_{DateTime.Now:yyyyMMdd}", ".xlsx", "فایل اکسل (*.xlsx)|*.xlsx");
         if (string.IsNullOrWhiteSpace(path)) return;
 
         var cols = new[]

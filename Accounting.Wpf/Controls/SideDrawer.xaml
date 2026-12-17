@@ -3,51 +3,61 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              Visibility="{Binding IsOpen, RelativeSource={RelativeSource Self}, Converter={StaticResource BoolToVis}}">
-    <!-- Non-modal docked Side Drawer on the left side of the RTL workspace,
+    <!-- Non-modal docked Side Drawer on the physical LEFT (End in RTL) edge of the workspace,
          allowing the accountant to keep viewing adjacent DataGrid rows while editing/inspecting -->
     <Border Width="{Binding DrawerWidth, RelativeSource={RelativeSource AncestorType=UserControl}}"
             Background="{StaticResource SurfaceCardBrush}"
             BorderBrush="{StaticResource BorderStrongBrush}"
-            BorderThickness="0,0,1,0"
+            BorderThickness="1,0,0,0"
             Effect="{StaticResource DrawerShadow}"
-            HorizontalAlignment="Left">
+            HorizontalAlignment="Right">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- Drawer Header -->
+            <!-- Drawer Header (Title on Right/Start, Close button on Left/End) -->
             <Border Grid.Row="0"
-                    Background="{StaticResource SurfaceSubtleBrush}"
+                    Background="{StaticResource SurfaceContainerLowBrush}"
                     BorderBrush="{StaticResource BorderSubtleBrush}"
                     BorderThickness="0,0,0,1"
-                    Padding="18,14">
-                <DockPanel>
-                    <Button DockPanel.Dock="Left"
-                            Style="{StaticResource ToolbarGhostButtonStyle}"
-                            Command="{Binding CloseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            ToolTip="بستن پنل (Esc)"
-                            Padding="6">
-                        <Path Data="{StaticResource IconClose}"
-                              Width="14" Height="14" Stretch="Uniform"
-                              Fill="{StaticResource TextSecondaryBrush}" />
-                    </Button>
-                    <StackPanel VerticalAlignment="Center">
+                    Padding="20,15">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                   Style="{StaticResource SectionTitleStyle}" />
+                                   Style="{StaticResource SectionTitleStyle}"
+                                   FontSize="15.5" />
                         <TextBlock Text="{Binding Subtitle, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                    Style="{StaticResource MutedCaptionStyle}"
-                                   Margin="0,2,0,0"
+                                   Margin="0,3,0,0"
                                    Visibility="{Binding Subtitle, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource NullToVis}}" />
                     </StackPanel>
-                </DockPanel>
+                    <Button Grid.Column="1"
+                            Style="{StaticResource ToolbarGhostButtonStyle}"
+                            Command="{Binding CloseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            ToolTip="بستن پنل (کلید اسکیپ)"
+                            Padding="7"
+                            Margin="10,0,0,0"
+                            VerticalAlignment="Center">
+                        <Path Data="{StaticResource IconClose}"
+                              FlowDirection="LeftToRight"
+                              Width="13"
+                              Height="13"
+                              Stretch="Uniform"
+                              Fill="{StaticResource TextSecondaryBrush}" />
+                    </Button>
+                </Grid>
             </Border>
 
             <!-- Drawer Body -->
             <ScrollViewer Grid.Row="1"
                           VerticalScrollBarVisibility="Auto"
-                          Padding="18,16">
+                          Padding="20,16">
                 <ContentPresenter Content="{Binding DrawerContent, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             </ScrollViewer>
         </Grid>
